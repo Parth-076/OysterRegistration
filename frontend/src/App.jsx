@@ -1,0 +1,59 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/common/ProtectedRoute';
+
+import PublicLayout from './layouts/PublicLayout';
+import AdminLayout from './layouts/AdminLayout';
+
+import HomePage from './pages/public/HomePage';
+import EventDetailsPage from './pages/public/EventDetailsPage';
+import EventRegisterPage from './pages/public/EventRegisterPage';
+
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminEventsPage from './pages/admin/AdminEventsPage';
+import AdminEventEditorPage from './pages/admin/AdminEventEditorPage';
+import AdminEventManagePage from './pages/admin/AdminEventManagePage';
+import AdminRegistrationsPage from './pages/admin/AdminRegistrationsPage';
+import AdminSettingsPage from './pages/admin/AdminSettingsPage';
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Public Facing Website */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/events/:slug" element={<EventDetailsPage />} />
+            <Route path="/events/:slug/register" element={<EventRegisterPage />} />
+          </Route>
+
+          {/* Admin Authentication */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          {/* Protected Admin Dashboard */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="events" element={<AdminEventsPage />} />
+            <Route path="events/new" element={<AdminEventEditorPage />} />
+            <Route path="events/:id" element={<AdminEventManagePage />} />
+            <Route path="events/:id/edit" element={<AdminEventEditorPage />} />
+            <Route path="registrations" element={<AdminRegistrationsPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+          </Route>
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

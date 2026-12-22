@@ -1,0 +1,185 @@
+const mongoose = require('mongoose');
+
+const VALID_FIELD_TYPES = [
+  'text',
+  'textarea',
+  'email',
+  'phone',
+  'number',
+  'dropdown',
+  'radio',
+  'checkbox',
+  'date',
+  'file',
+];
+
+const formFieldSchema = new mongoose.Schema(
+  {
+    fieldId: {
+      type: String,
+      required: [true, 'fieldId is required'],
+      trim: true,
+    },
+    type: {
+      type: String,
+      required: [true, 'Field type is required'],
+      enum: {
+        values: VALID_FIELD_TYPES,
+        message: 'Unsupported field type: {VALUE}',
+      },
+    },
+    label: {
+      type: String,
+      required: [true, 'Field label is required'],
+      trim: true,
+      maxlength: [160, 'Field label cannot exceed 160 characters'],
+    },
+    placeholder: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    required: {
+      type: Boolean,
+      default: false,
+    },
+    helpText: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    defaultValue: {
+      type: mongoose.Schema.Types.Mixed,
+      default: '',
+    },
+    options: {
+      type: [String],
+      default: [],
+    },
+    minLength: {
+      type: Number,
+      default: null,
+      min: [0, 'minLength cannot be negative'],
+    },
+    maxLength: {
+      type: Number,
+      default: null,
+      min: [0, 'maxLength cannot be negative'],
+    },
+    min: {
+      type: Number,
+      default: null,
+    },
+    max: {
+      type: Number,
+      default: null,
+    },
+    allowedFileTypes: {
+      type: [String],
+      default: ['.pdf', '.png', '.jpg', '.jpeg'],
+    },
+    maxFileSizeMB: {
+      type: Number,
+      default: 5,
+      min: [0.1, 'maxFileSizeMB must be at least 0.1 MB'],
+      max: [25, 'maxFileSizeMB cannot exceed 25 MB'],
+    },
+  },
+  { _id: false }
+);
+
+const eventSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'Event title is required'],
+      trim: true,
+      maxlength: [160, 'Event title cannot exceed 160 characters'],
+    },
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    description: {
+      type: String,
+      required: [true, 'Event description is required'],
+      trim: true,
+    },
+    banner: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    bannerPublicId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    eventDate: {
+      type: Date,
+      required: [true, 'Event date is required'],
+    },
+    registrationDeadline: {
+      type: Date,
+      required: [true, 'Registration deadline is required'],
+    },
+    venue: {
+      type: String,
+      required: [true, 'Event venue is required'],
+      trim: true,
+      maxlength: [200, 'Venue cannot exceed 200 characters'],
+    },
+    maxParticipants: {
+      type: Number,
+      default: 0,
+      min: [0, 'Maximum participants cannot be negative'],
+    },
+    registrationStatus: {
+      type: String,
+      enum: ['open', 'closed'],
+      default: 'open',
+    },
+    eventStatus: {
+      type: String,
+      enum: ['upcoming', 'completed', 'cancelled'],
+      default: 'upcoming',
+    },
+    isPublished: {
+      type: Boolean,
+      default: true,
+    },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    formFields: {
+      type: [formFieldSchema],
+      default: [],
+      validate: {
+        validator(fields) {
+          const ids = fields.map((f) => f.fieldId);
+          return ids.length === new Set(ids).size;
+        },
+        message: 'Each form field must have a unique fieldId',
+      },
+    },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      transform(_doc, ret) {
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
+);
+
+eventSchema.index({ eventStatus: 1, eventDate: 1 });
+eventSchema.index({ isPublished: 1, isFeatured: 1 });
+
+module.exports = mongoose.model('Event', eventSchema);
+module.exports.VALID_FIELD_TYPES = VALID_FIELD_TYPES;
