@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, ArrowRight, Search, Terminal, Layers, Users } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { fetchEvents } from '../../services/eventService';
 import { getErrorMessage } from '../../services/api';
-import { formatDate, isEventRegistrationOpen } from '../../utils/dateUtils';
+import { isEventRegistrationOpen } from '../../utils/dateUtils';
 import EventCard from '../../components/public/EventCard';
-import Badge from '../../components/common/Badge';
+import DottedSurface from '../../components/public/DottedSurface';
 import LoadingState from '../../components/common/LoadingState';
 import ErrorBanner from '../../components/common/ErrorBanner';
 import EmptyState from '../../components/common/EmptyState';
+import styles from './HomePage.module.css';
 
 export default function HomePage() {
   const [events, setEvents] = useState([]);
@@ -62,107 +63,79 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* HERO SECTION */}
-      <section className="bg-black text-white border-b border-neutral-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-          {heroEvent ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-7 space-y-6">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="px-2.5 py-1 text-[11px] font-mono uppercase tracking-widest bg-white text-black rounded-xs">
-                    {heroEvent.isFeatured ? 'Featured Event' : 'Upcoming Event'}
-                  </span>
-                  <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider">
-                    {heroRegState.open ? 'Registrations Open' : heroRegState.reason}
-                  </span>
-                </div>
+      {/* HERO SECTION (OysterReg) */}
+      <section className={styles.hero}>
+        <DottedSurface />
+        <div className={styles.glowOverlay} aria-hidden="true" />
 
-                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1] text-white">
-                  {heroEvent.title}
-                </h1>
+        <div className={styles.logoRow}>
+          <img
+            src="/logo4.png"
+            alt="Oyster Kode Club logo"
+            className={styles.logo}
+          />
+          <span className={styles.clubLabel}>Oyster Kode Club</span>
+        </div>
 
-                <p className="text-base text-neutral-300 leading-relaxed max-w-2xl">
-                  {heroEvent.description}
-                </p>
+        <h1 className={styles.headline}>
+          Build.
+          <br />
+          <span className={styles.headlineGradient}>Collaborate.</span>
+          <br />
+          Innovate.
+        </h1>
 
-                <div className="flex flex-wrap items-center gap-6 text-sm text-neutral-300 pt-1">
-                  <span className="inline-flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-neutral-400" />
-                    {formatDate(heroEvent.eventDate)}
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-neutral-400" />
-                    {heroEvent.venue}
-                  </span>
-                </div>
+        <p className={styles.tagline}>
+          {heroEvent
+            ? `${heroEvent.title} — ${heroRegState.open ? 'Registrations Open' : heroRegState.reason}.`
+            : 'Oyster Kode Club — Technical Events & Registrations.'}
+        </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  {heroRegState.open ? (
-                    <Link
-                      to={`/events/${heroEvent.slug}/register`}
-                      className="inline-flex items-center gap-2 px-6 py-3 bg-white text-black text-sm font-semibold rounded-md hover:bg-neutral-200 transition-colors"
-                    >
-                      Register Now
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  ) : (
-                    <Link
-                      to={`/events/${heroEvent.slug}`}
-                      className="inline-flex items-center gap-2 px-6 py-3 bg-white text-black text-sm font-semibold rounded-md hover:bg-neutral-200 transition-colors"
-                    >
-                      View Event Details
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  )}
-
-                  <Link
-                    to={`/events/${heroEvent.slug}`}
-                    className="inline-flex items-center gap-2 px-5 py-3 border border-neutral-700 text-white text-sm font-medium rounded-md hover:border-white transition-colors"
-                  >
-                    Event Details
-                  </Link>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5">
-                <div className="aspect-[4/3] rounded-md overflow-hidden border border-neutral-800 bg-neutral-900">
-                  {heroEvent.banner ? (
-                    <img
-                      src={heroEvent.banner}
-                      alt={heroEvent.title}
-                      className="w-full h-full object-cover grayscale contrast-125"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center p-8 text-center">
-                      <span className="font-mono text-xs uppercase tracking-widest text-neutral-500">
-                        {heroEvent.title}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+        <div className={styles.actions}>
+          {heroEvent && heroRegState.open ? (
+            <Link
+              to={`/events/${heroEvent.slug}/register`}
+              className={`${styles.btn} ${styles.btnPrimary}`}
+            >
+              Register Now
+            </Link>
           ) : (
-            <div className="max-w-3xl space-y-5 py-6">
-              <Badge variant="outline" className="border-neutral-700 bg-neutral-900 text-white">
-                Campus Technical Collective
-              </Badge>
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-tight">
-                Engineering, Design & Technical Workshops.
-              </h1>
-              <p className="text-base text-neutral-300 leading-relaxed">
-                Explore upcoming club sessions, competitions, and hands-on workshops. Select any
-                event below to review schedules and submit your registration.
-              </p>
-              <a
-                href="#events"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-black text-sm font-semibold rounded-md hover:bg-neutral-200 transition-colors"
-              >
-                Browse Events
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
+            <a href="#events" className={`${styles.btn} ${styles.btnPrimary}`}>
+              Explore Events
+            </a>
           )}
+          <Link to="/about" className={`${styles.btn} ${styles.btnOutline}`}>
+            About Us
+          </Link>
+        </div>
+
+        <div className={styles.socialBar} aria-label="Social media links">
+          <a
+            href="https://www.instagram.com/oyster_kode/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Follow Oyster Kode Club on Instagram"
+            className={styles.socialLink}
+          >
+            <img
+              src="/instagram-logo-instagram-icon-transparent-free-png.webp"
+              alt="Instagram"
+              className={styles.socialIcon}
+            />
+          </a>
+          <a
+            href="https://www.linkedin.com/in/oyster-kode-club/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Connect with Oyster Kode Club on LinkedIn"
+            className={styles.socialLink}
+          >
+            <img
+              src="/linkedin-logo-linkedin-icon-transparent-free-png.webp"
+              alt="LinkedIn"
+              className={styles.socialIcon}
+            />
+          </a>
         </div>
       </section>
 
@@ -229,59 +202,6 @@ export default function HomePage() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* ABOUT THE CLUB SECTION */}
-      <section id="about" className="bg-neutral-50 border-t border-neutral-200 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-12">
-            <p className="text-xs font-mono uppercase tracking-widest text-neutral-500 mb-1.5">
-              About the Society
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
-              Built by students for practical technical craft.
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-neutral-600 leading-relaxed">
-              APEX Society brings together engineers, designers, and researchers across campus
-              departments to collaborate on open-source software, hardware systems, and design reviews.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white border border-neutral-200 rounded-md p-6 space-y-3">
-              <div className="h-9 w-9 border border-neutral-300 rounded-md flex items-center justify-center">
-                <Terminal className="h-4 w-4 text-black" />
-              </div>
-              <h3 className="text-base font-semibold text-black">Technical Bootcamps</h3>
-              <p className="text-sm text-neutral-600 leading-relaxed">
-                Structured hands-on sessions covering systems programming, full-stack web
-                engineering, cloud deployment, and security fundamentals.
-              </p>
-            </div>
-
-            <div className="bg-white border border-neutral-200 rounded-md p-6 space-y-3">
-              <div className="h-9 w-9 border border-neutral-300 rounded-md flex items-center justify-center">
-                <Layers className="h-4 w-4 text-black" />
-              </div>
-              <h3 className="text-base font-semibold text-black">Flagship Hackathons</h3>
-              <p className="text-sm text-neutral-600 leading-relaxed">
-                Semester-wide team sprints judged on engineering rigor, usability, and working
-                deployments with mentorship from senior alumni.
-              </p>
-            </div>
-
-            <div className="bg-white border border-neutral-200 rounded-md p-6 space-y-3">
-              <div className="h-9 w-9 border border-neutral-300 rounded-md flex items-center justify-center">
-                <Users className="h-4 w-4 text-black" />
-              </div>
-              <h3 className="text-base font-semibold text-black">Cross-Department Guilds</h3>
-              <p className="text-sm text-neutral-600 leading-relaxed">
-                Open to students across Computer Science, IT, Electronics, Mechanical, Civil, and
-                Design cohorts with weekly lab hours.
-              </p>
-            </div>
-          </div>
-        </div>
       </section>
     </div>
   );

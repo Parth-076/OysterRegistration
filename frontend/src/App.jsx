@@ -6,6 +6,7 @@ import PublicLayout from './layouts/PublicLayout';
 import AdminLayout from './layouts/AdminLayout';
 
 import HomePage from './pages/public/HomePage';
+import AboutUsPage from './pages/public/AboutUsPage';
 import EventDetailsPage from './pages/public/EventDetailsPage';
 import EventRegisterPage from './pages/public/EventRegisterPage';
 
@@ -28,6 +29,10 @@ export default function App() {
             <Route path="/events/:slug" element={<EventDetailsPage />} />
             <Route path="/events/:slug/register" element={<EventRegisterPage />} />
           </Route>
+
+          {/* Standalone About Us Page (no Apex Society header/footer) */}
+          <Route path="/about" element={<AboutUsPage />} />
+          <Route path="/why-join-us" element={<AboutUsPage />} />
 
           {/* Admin Authentication */}
           <Route path="/admin/login" element={<AdminLoginPage />} />

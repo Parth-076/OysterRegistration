@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, Mail, MapPin, Clock } from 'lucide-react';
 
 const CLUB_NAME = import.meta.env.VITE_CLUB_NAME || 'APEX SOCIETY';
 
 export default function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const isHome = pathname === '/';
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-black">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-neutral-200">
+      {!isHome && (
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
             <div className="h-9 w-9 bg-black text-white flex items-center justify-center rounded-sm font-mono text-sm font-bold tracking-tighter">
@@ -37,9 +40,16 @@ export default function PublicLayout() {
             >
               Events
             </NavLink>
-            <a href="/#about" className="text-neutral-600 hover:text-black transition-colors">
+            <NavLink
+              to="/about"
+              className={({ isActive }) =>
+                `transition-colors ${
+                  isActive ? 'text-black font-semibold' : 'text-neutral-600 hover:text-black'
+                }`
+              }
+            >
               About
-            </a>
+            </NavLink>
             <a href="/#contact" className="text-neutral-600 hover:text-black transition-colors">
               Contact
             </a>
@@ -71,13 +81,13 @@ export default function PublicLayout() {
             >
               Events
             </Link>
-            <a
-              href="/#about"
+            <Link
+              to="/about"
               onClick={() => setMenuOpen(false)}
               className="block py-1.5 text-neutral-600"
             >
               About
-            </a>
+            </Link>
             <a
               href="/#contact"
               onClick={() => setMenuOpen(false)}
@@ -95,13 +105,15 @@ export default function PublicLayout() {
             </Link>
           </div>
         )}
-      </header>
+        </header>
+      )}
 
       <main className="flex-1">
         <Outlet />
       </main>
 
-      <footer id="contact" className="bg-black text-white border-t border-neutral-800">
+      {!isHome && (
+        <footer id="contact" className="bg-black text-white border-t border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
             <div>
@@ -150,9 +162,9 @@ export default function PublicLayout() {
                   </Link>
                 </li>
                 <li>
-                  <a href="/#about" className="hover:text-white transition-colors">
+                  <Link to="/about" className="hover:text-white transition-colors">
                     About the Club
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link to="/admin/login" className="hover:text-white transition-colors">
@@ -168,7 +180,8 @@ export default function PublicLayout() {
             <p>Built for student event operations & registration management.</p>
           </div>
         </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }
