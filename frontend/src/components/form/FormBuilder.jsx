@@ -18,29 +18,29 @@ function FieldCardAppearance({ field }) {
   return (
     <div className="space-y-1.5 pointer-events-none">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-black">
+        <span className="text-sm font-medium text-white">
           {field.label || 'Untitled Field'}
-          {field.required && <span className="ml-1 font-bold">*</span>}
+          {field.required && <span className="ml-1 font-bold text-[#f5a623]">*</span>}
         </span>
-        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-neutral-600">
+        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-[#1c1c21] border border-white/10 rounded text-zinc-400">
           {field.type}
         </span>
       </div>
 
       {['text', 'email', 'phone', 'number', 'date'].includes(field.type) && (
-        <div className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-md bg-white text-neutral-400">
+        <div className="w-full px-3 py-2 text-xs border border-white/12 rounded-lg bg-[#1c1c21] text-zinc-500">
           {field.placeholder || (field.type === 'date' ? 'YYYY-MM-DD' : 'Input field')}
         </div>
       )}
 
       {field.type === 'textarea' && (
-        <div className="w-full px-3 py-2 h-14 text-xs border border-neutral-300 rounded-md bg-white text-neutral-400">
+        <div className="w-full px-3 py-2 h-14 text-xs border border-white/12 rounded-lg bg-[#1c1c21] text-zinc-500">
           {field.placeholder || 'Multi-line text area'}
         </div>
       )}
 
       {field.type === 'dropdown' && (
-        <div className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-md bg-white text-neutral-500 flex items-center justify-between">
+        <div className="w-full px-3 py-2 text-xs border border-white/12 rounded-lg bg-[#1c1c21] text-zinc-400 flex items-center justify-between">
           <span>{field.placeholder || 'Select an option'}</span>
           <span className="text-[10px]">({(field.options || []).length} options)</span>
         </div>
@@ -51,9 +51,9 @@ function FieldCardAppearance({ field }) {
           {(field.options || []).map((opt, idx) => (
             <div
               key={`${opt}-${idx}`}
-              className="flex items-center gap-2 px-3 py-1.5 border border-neutral-200 rounded text-xs text-neutral-700 bg-white"
+              className="flex items-center gap-2 px-3 py-1.5 border border-white/10 rounded-lg text-xs text-zinc-300 bg-[#1c1c21]"
             >
-              <span className="h-3.5 w-3.5 rounded-full border border-neutral-400 inline-block" />
+              <span className="h-3.5 w-3.5 rounded-full border border-zinc-500 inline-block" />
               <span>{opt}</span>
             </div>
           ))}
@@ -66,15 +66,15 @@ function FieldCardAppearance({ field }) {
             field.options.map((opt, idx) => (
               <div
                 key={`${opt}-${idx}`}
-                className="flex items-center gap-2 px-3 py-1.5 border border-neutral-200 rounded text-xs text-neutral-700 bg-white"
+                className="flex items-center gap-2 px-3 py-1.5 border border-white/10 rounded-lg text-xs text-zinc-300 bg-[#1c1c21]"
               >
-                <span className="h-3.5 w-3.5 rounded-xs border border-neutral-400 inline-block" />
+                <span className="h-3.5 w-3.5 rounded-xs border border-zinc-500 inline-block" />
                 <span>{opt}</span>
               </div>
             ))
           ) : (
-            <div className="flex items-center gap-2 px-3 py-1.5 border border-neutral-200 rounded text-xs text-neutral-700 bg-white">
-              <span className="h-3.5 w-3.5 rounded-xs border border-neutral-400 inline-block" />
+            <div className="flex items-center gap-2 px-3 py-1.5 border border-white/10 rounded-lg text-xs text-zinc-300 bg-[#1c1c21]">
+              <span className="h-3.5 w-3.5 rounded-xs border border-zinc-500 inline-block" />
               <span>{field.placeholder || 'Confirmation checkbox'}</span>
             </div>
           )}
@@ -82,13 +82,13 @@ function FieldCardAppearance({ field }) {
       )}
 
       {field.type === 'file' && (
-        <div className="px-3 py-3 border border-dashed border-neutral-300 rounded-md bg-neutral-50 text-center text-[11px] text-neutral-500">
+        <div className="px-3 py-3 border border-dashed border-white/15 rounded-lg bg-[#1c1c21]/70 text-center text-[11px] text-zinc-400">
           File Upload ({(field.allowedFileTypes || []).join(', ') || '.pdf'}) • Max{' '}
           {field.maxFileSizeMB || 5} MB
         </div>
       )}
 
-      {field.helpText && <p className="text-[11px] text-neutral-500">{field.helpText}</p>}
+      {field.helpText && <p className="text-[11px] text-zinc-400">{field.helpText}</p>}
     </div>
   );
 }
@@ -226,10 +226,10 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white border border-neutral-200 rounded-md px-4 py-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#141417] border border-white/10 rounded-xl px-4 py-3">
         <div>
-          <h3 className="text-sm font-semibold text-black">Visual Registration Form Builder</h3>
-          <p className="text-xs text-neutral-500">
+          <h3 className="text-sm font-semibold text-white">Visual Registration Form Builder</h3>
+          <p className="text-xs text-zinc-400">
             Add fields from the left palette, reorder in the center canvas, and configure rules on the right.
           </p>
         </div>
@@ -237,18 +237,20 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
           <button
             type="button"
             onClick={addStarterTemplate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-neutral-300 rounded-md bg-white text-black hover:border-black cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623] cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5 text-[#f5a623]" />
             Add Student Essentials
           </button>
 
-          <div className="inline-flex rounded-md border border-neutral-300 overflow-hidden">
+          <div className="inline-flex rounded-lg border border-white/15 overflow-hidden bg-[#1c1c21]">
             <button
               type="button"
               onClick={() => setCenterMode('design')}
               className={`px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-                centerMode === 'design' ? 'bg-black text-white' : 'bg-white text-neutral-700 hover:bg-neutral-50'
+                centerMode === 'design'
+                  ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white'
+                  : 'text-zinc-300 hover:bg-white/5 hover:text-white'
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -259,8 +261,8 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
               onClick={() => setCenterMode('interactive')}
               className={`px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
                 centerMode === 'interactive'
-                  ? 'bg-black text-white'
-                  : 'bg-white text-neutral-700 hover:bg-neutral-50'
+                  ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white'
+                  : 'text-zinc-300 hover:bg-white/5 hover:text-white'
               }`}
             >
               <Eye className="h-3.5 w-3.5" />
@@ -273,7 +275,10 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
               type="button"
               onClick={onSaveForm}
               disabled={savingForm}
-              className="px-3.5 py-1.5 text-xs font-medium bg-black text-white rounded-md hover:bg-neutral-800 disabled:bg-neutral-400 cursor-pointer"
+              className="px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg hover:opacity-90 disabled:opacity-45 cursor-pointer"
+              style={{
+                background: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
+              }}
             >
               {savingForm ? 'Saving...' : 'Save Form'}
             </button>
@@ -284,12 +289,12 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
       {/* Three-panel layout */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* LEFT PANEL: Available Fields */}
-        <div className="xl:col-span-3 bg-white border border-neutral-200 rounded-md p-4">
+        <div className="xl:col-span-3 bg-[#141417] border border-white/10 rounded-xl p-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-700">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
               Available Fields
             </h4>
-            <span className="text-[11px] text-neutral-400">Click or drag</span>
+            <span className="text-[11px] text-zinc-500">Click or drag</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
             {FIELD_TYPES.map((item) => {
@@ -305,22 +310,22 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                   }}
                   onDragEnd={() => setDraggedNewType(null)}
                   onClick={() => addField(item.type)}
-                  className="w-full text-left px-3 py-2.5 border border-neutral-200 rounded-md bg-white hover:border-black hover:bg-neutral-50 transition-colors flex items-center justify-between gap-2 group cursor-pointer"
+                  className="w-full text-left px-3 py-2.5 border border-white/10 rounded-lg bg-[#1c1c21] hover:border-[#f5a623]/60 hover:bg-[#1c1c21]/80 transition-colors flex items-center justify-between gap-2 group cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-7 w-7 rounded bg-neutral-100 border border-neutral-200 flex items-center justify-center shrink-0 group-hover:bg-black group-hover:text-white group-hover:border-black transition-colors">
+                    <div className="h-7 w-7 rounded bg-black border border-white/10 flex items-center justify-center shrink-0 text-zinc-300 group-hover:text-[#f5a623] group-hover:border-[#f5a623]/40 transition-colors">
                       <Icon className="h-3.5 w-3.5" />
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-xs font-medium text-black truncate">
+                      <span className="block text-xs font-medium text-white truncate">
                         {item.label}
                       </span>
-                      <span className="block text-[10px] text-neutral-500 truncate">
+                      <span className="block text-[10px] text-zinc-400 truncate">
                         {item.description}
                       </span>
                     </div>
                   </div>
-                  <Plus className="h-3.5 w-3.5 text-neutral-400 group-hover:text-black shrink-0" />
+                  <Plus className="h-3.5 w-3.5 text-zinc-500 group-hover:text-[#f5a623] shrink-0" />
                 </button>
               );
             })}
@@ -329,12 +334,12 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
 
         {/* CENTER PANEL: Form Preview / Design Canvas */}
         <div
-          className="xl:col-span-5 bg-white border border-neutral-200 rounded-md p-4 min-h-[540px]"
+          className="xl:col-span-5 bg-[#141417] border border-white/10 rounded-xl p-4 min-h-[540px]"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => handleCanvasDrop(e, fields.length)}
         >
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-neutral-200">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-700">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
               {centerMode === 'design' ? 'Form Preview Canvas' : 'Interactive Form Preview'}
             </h4>
             <Badge variant="subtle">{fields.length} Field{fields.length === 1 ? '' : 's'}</Badge>
@@ -342,12 +347,12 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
 
           {centerMode === 'interactive' ? (
             <div className="p-2">
-              <FormRenderer fields={fields} previewMode />
+              <FormRenderer fields={fields} previewMode theme="dark" />
             </div>
           ) : fields.length === 0 ? (
-            <div className="border border-dashed border-neutral-300 bg-neutral-50 rounded-md py-16 px-6 text-center">
-              <p className="text-sm font-medium text-black">Your registration form is empty</p>
-              <p className="text-xs text-neutral-500 mt-1 max-w-xs mx-auto">
+            <div className="border border-dashed border-white/15 bg-black/40 rounded-xl py-16 px-6 text-center">
+              <p className="text-sm font-medium text-white">Your registration form is empty</p>
+              <p className="text-xs text-zinc-400 mt-1 max-w-xs mx-auto">
                 Click or drag any field type from the left panel to begin building this event’s custom form.
               </p>
             </div>
@@ -369,14 +374,14 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                       handleCanvasDrop(e, index);
                     }}
                     onClick={() => setSelectedFieldId(field.fieldId)}
-                    className={`group rounded-md border p-3.5 transition-all cursor-pointer ${
+                    className={`group rounded-xl border p-3.5 transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-black bg-neutral-50 ring-1 ring-black'
-                        : 'border-neutral-200 bg-white hover:border-neutral-400'
+                        ? 'border-[#f5a623] bg-black/70 ring-1 ring-[#f5a623]/40'
+                        : 'border-white/10 bg-black/40 hover:border-white/25'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-100">
-                      <div className="flex items-center gap-1.5 text-[11px] text-neutral-400">
+                    <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10">
+                      <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                         <GripVertical className="h-3.5 w-3.5 cursor-grab" />
                         <span className="font-mono">{field.fieldId}</span>
                       </div>
@@ -390,7 +395,7 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           onClick={() => moveField(index, -1)}
                           disabled={index === 0}
                           title="Move up"
-                          className="p-1 rounded text-neutral-500 hover:text-black hover:bg-neutral-200 disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -399,7 +404,7 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           onClick={() => moveField(index, 1)}
                           disabled={index === fields.length - 1}
                           title="Move down"
-                          className="p-1 rounded text-neutral-500 hover:text-black hover:bg-neutral-200 disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -407,7 +412,7 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           type="button"
                           onClick={() => duplicateField(field.fieldId)}
                           title="Duplicate field"
-                          className="p-1 rounded text-neutral-500 hover:text-black hover:bg-neutral-200 cursor-pointer"
+                          className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
                         >
                           <Copy className="h-3.5 w-3.5" />
                         </button>
@@ -415,7 +420,7 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           type="button"
                           onClick={() => deleteField(field.fieldId)}
                           title="Delete field"
-                          className="p-1 rounded text-neutral-500 hover:text-black hover:bg-neutral-200 cursor-pointer"
+                          className="p-1 rounded text-zinc-400 hover:text-rose-300 hover:bg-white/10 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -431,39 +436,39 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
         </div>
 
         {/* RIGHT PANEL: Field Properties */}
-        <div className="xl:col-span-4 bg-white border border-neutral-200 rounded-md p-4">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-neutral-200">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-700">
+        <div className="xl:col-span-4 bg-[#141417] border border-white/10 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
               Field Properties
             </h4>
             {selectedField && (
-              <span className="text-[11px] font-mono text-neutral-500">
+              <span className="text-[11px] font-mono text-[#f5a623]">
                 {selectedField.fieldId}
               </span>
             )}
           </div>
 
           {!selectedField ? (
-            <div className="py-12 text-center text-xs text-neutral-500">
+            <div className="py-12 text-center text-xs text-zinc-500">
               Select any field in the center preview to configure its label, validation, and options.
             </div>
           ) : (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-neutral-700 mb-1">
+                <label className="block text-xs font-medium text-zinc-300 mb-1">
                   Field Label
                 </label>
                 <input
                   type="text"
                   value={selectedField.label || ''}
                   onChange={(e) => updateSelectedField({ label: e.target.value })}
-                  className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                  className="w-full px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                 />
               </div>
 
               {showPlaceholderProp && (
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
                     {selectedField.type === 'checkbox' && !(selectedField.options || []).length
                       ? 'Checkbox Text'
                       : 'Placeholder'}
@@ -472,13 +477,13 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                     type="text"
                     value={selectedField.placeholder || ''}
                     onChange={(e) => updateSelectedField({ placeholder: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                    className="w-full px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-neutral-700 mb-1">
+                <label className="block text-xs font-medium text-zinc-300 mb-1">
                   Help Text
                 </label>
                 <input
@@ -486,28 +491,28 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                   value={selectedField.helpText || ''}
                   placeholder="Optional guidance shown below the input"
                   onChange={(e) => updateSelectedField({ helpText: e.target.value })}
-                  className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                  className="w-full px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
                 />
               </div>
 
               {selectedField.type !== 'file' && selectedField.type !== 'checkbox' && (
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
                     Default Value
                   </label>
                   <input
                     type={selectedField.type === 'number' ? 'number' : 'text'}
                     value={selectedField.defaultValue ?? ''}
                     onChange={(e) => updateSelectedField({ defaultValue: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                    className="w-full px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                   />
                 </div>
               )}
 
-              <label className="flex items-center justify-between px-3 py-2.5 border border-neutral-200 rounded-md bg-neutral-50 cursor-pointer">
+              <label className="flex items-center justify-between px-3 py-2.5 border border-white/10 rounded-lg bg-[#1c1c21] cursor-pointer">
                 <div>
-                  <span className="block text-xs font-semibold text-black">Required Field</span>
-                  <span className="block text-[11px] text-neutral-500">
+                  <span className="block text-xs font-semibold text-white">Required Field</span>
+                  <span className="block text-[11px] text-zinc-400">
                     Students must complete this before submitting
                   </span>
                 </div>
@@ -515,13 +520,13 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                   type="checkbox"
                   checked={Boolean(selectedField.required)}
                   onChange={(e) => updateSelectedField({ required: e.target.checked })}
-                  className="accent-black h-4 w-4"
+                  className="accent-[#f5a623] h-4 w-4"
                 />
               </label>
 
               {showOptionsProp && (
-                <div className="pt-2 border-t border-neutral-200 space-y-2.5">
-                  <label className="block text-xs font-semibold text-black">
+                <div className="pt-2 border-t border-white/10 space-y-2.5">
+                  <label className="block text-xs font-semibold text-white">
                     Options
                   </label>
                   <div className="space-y-1.5">
@@ -531,12 +536,12 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           type="text"
                           value={opt}
                           onChange={(e) => handleUpdateOption(idx, e.target.value)}
-                          className="flex-1 px-2.5 py-1.5 text-xs border border-neutral-300 rounded focus:outline-none focus:border-black"
+                          className="flex-1 px-2.5 py-1.5 text-xs border border-white/12 bg-[#1c1c21] text-white rounded focus:outline-none focus:border-[#f5a623]"
                         />
                         <button
                           type="button"
                           onClick={() => handleRemoveOption(idx)}
-                          className="p-1.5 border border-neutral-200 rounded text-neutral-500 hover:text-black hover:border-black cursor-pointer"
+                          className="p-1.5 border border-white/12 rounded text-zinc-400 hover:text-rose-300 hover:border-rose-400 cursor-pointer"
                           title="Remove option"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -556,12 +561,15 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                         }
                       }}
                       placeholder="Add new option..."
-                      className="flex-1 px-2.5 py-1.5 text-xs border border-neutral-300 rounded focus:outline-none focus:border-black"
+                      className="flex-1 px-2.5 py-1.5 text-xs border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded focus:outline-none focus:border-[#f5a623]"
                     />
                     <button
                       type="button"
                       onClick={handleAddOption}
-                      className="px-3 py-1.5 text-xs font-medium bg-black text-white rounded hover:bg-neutral-800 cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-semibold text-white rounded cursor-pointer hover:opacity-90"
+                      style={{
+                        background: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
+                      }}
                     >
                       Add
                     </button>
@@ -570,9 +578,9 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
               )}
 
               {showLengthProps && (
-                <div className="pt-2 border-t border-neutral-200 grid grid-cols-2 gap-3">
+                <div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Min Length
                     </label>
                     <input
@@ -584,11 +592,11 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           minLength: e.target.value === '' ? null : Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                      className="w-full px-3 py-1.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Max Length
                     </label>
                     <input
@@ -600,16 +608,16 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           maxLength: e.target.value === '' ? null : Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                      className="w-full px-3 py-1.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                     />
                   </div>
                 </div>
               )}
 
               {showNumberProps && (
-                <div className="pt-2 border-t border-neutral-200 grid grid-cols-2 gap-3">
+                <div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Minimum Value
                     </label>
                     <input
@@ -620,11 +628,11 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           min: e.target.value === '' ? null : Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                      className="w-full px-3 py-1.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Maximum Value
                     </label>
                     <input
@@ -635,16 +643,16 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           max: e.target.value === '' ? null : Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                      className="w-full px-3 py-1.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                     />
                   </div>
                 </div>
               )}
 
               {showFileProps && (
-                <div className="pt-2 border-t border-neutral-200 space-y-3">
+                <div className="pt-2 border-t border-white/10 space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Allowed Extensions (comma-separated)
                     </label>
                     <input
@@ -659,11 +667,11 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                             .filter(Boolean),
                         })
                       }
-                      className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                      className="w-full px-3 py-1.5 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Max File Size (MB)
                     </label>
                     <input
@@ -677,7 +685,7 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
                           maxFileSizeMB: Number(e.target.value) || 5,
                         })
                       }
-                      className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:border-black"
+                      className="w-full px-3 py-1.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                     />
                   </div>
                 </div>

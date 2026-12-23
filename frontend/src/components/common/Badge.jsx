@@ -1,10 +1,10 @@
 export default function Badge({ children, variant = 'outline', className = '' }) {
   const variants = {
-    solid: 'bg-black text-white border border-black',
-    outline: 'bg-white text-black border border-neutral-300',
-    subtle: 'bg-neutral-100 text-neutral-800 border border-neutral-200',
-    dark: 'bg-neutral-900 text-white border border-neutral-900',
-    dashed: 'bg-white text-neutral-600 border border-dashed border-neutral-400',
+    solid: 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white border border-transparent',
+    outline: 'bg-[#141417] text-[#f0eff4] border border-white/15',
+    subtle: 'bg-[#1c1c21] text-zinc-300 border border-white/10',
+    dark: 'bg-black text-[#f5a623] border border-[#f5a623]/30',
+    dashed: 'bg-[#141417] text-zinc-400 border border-dashed border-white/20',
   };
 
   return (

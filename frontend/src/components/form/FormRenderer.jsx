@@ -28,7 +28,9 @@ export default function FormRenderer({
   externalErrors = {},
   submitting = false,
   disabled = false,
+  theme = 'light',
 }) {
+  const isDark = theme === 'dark';
   const [values, setValues] = useState(() => buildInitialValues(fields));
   const [files, setFiles] = useState({});
   const [errors, setErrors] = useState({});
@@ -133,7 +135,13 @@ export default function FormRenderer({
 
   if (!fields || fields.length === 0) {
     return (
-      <div className="border border-dashed border-neutral-300 bg-neutral-50 rounded-md p-8 text-center text-sm text-neutral-600">
+      <div
+        className={`border border-dashed rounded-xl p-8 text-center text-sm ${
+          isDark
+            ? 'border-white/15 bg-[#1c1c21]/60 text-zinc-400'
+            : 'border-neutral-300 bg-neutral-50 text-neutral-600'
+        }`}
+      >
         No registration fields have been configured for this event yet.
       </div>
     );
@@ -142,7 +150,13 @@ export default function FormRenderer({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {previewSuccess && (
-        <div className="border border-black bg-neutral-100 px-4 py-3 rounded-md flex items-center gap-2.5 text-sm text-black">
+        <div
+          className={`border px-4 py-3 rounded-md flex items-center gap-2.5 text-sm ${
+            isDark
+              ? 'border-[#f5a623]/40 bg-[#f5a623]/10 text-[#f0eff4]'
+              : 'border-black bg-neutral-100 text-black'
+          }`}
+        >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{previewSuccess}</span>
         </div>
@@ -151,18 +165,28 @@ export default function FormRenderer({
       {fields.map((field) => {
         const errorMsg = errors[field.fieldId];
         const value = values[field.fieldId] ?? '';
-        const inputBaseClass = `w-full px-3.5 py-2.5 text-sm border rounded-md bg-white text-black placeholder:text-neutral-400 focus:outline-none transition-colors ${
-          errorMsg ? 'border-black ring-1 ring-black' : 'border-neutral-300 focus:border-black'
-        }`;
+        const inputBaseClass = isDark
+          ? `w-full px-3.5 py-2.5 text-sm border rounded-lg bg-[#1c1c21] text-[#f0eff4] placeholder:text-zinc-500 focus:outline-none transition-colors ${
+              errorMsg
+                ? 'border-rose-400 ring-1 ring-rose-400/40'
+                : 'border-white/12 focus:border-[#f5a623] focus:ring-1 focus:ring-[#f5a623]/30'
+            }`
+          : `w-full px-3.5 py-2.5 text-sm border rounded-md bg-white text-black placeholder:text-neutral-400 focus:outline-none transition-colors ${
+              errorMsg ? 'border-black ring-1 ring-black' : 'border-neutral-300 focus:border-black'
+            }`;
 
         return (
           <div key={field.fieldId} className="space-y-1.5">
             <label
               htmlFor={`input-${field.fieldId}`}
-              className="block text-sm font-medium text-black"
+              className={`block text-sm font-medium ${isDark ? 'text-[#f0eff4]' : 'text-black'}`}
             >
               {field.label}
-              {field.required && <span className="ml-1 text-black font-bold">*</span>}
+              {field.required && (
+                <span className={`ml-1 font-bold ${isDark ? 'text-[#f5a623]' : 'text-black'}`}>
+                  *
+                </span>
+              )}
             </label>
 
             {field.type === 'text' && (
@@ -269,10 +293,18 @@ export default function FormRenderer({
                   return (
                     <label
                       key={opt}
-                      className={`flex items-center gap-3 px-3.5 py-2.5 border rounded-md text-sm cursor-pointer transition-colors ${
-                        selected
-                          ? 'border-black bg-neutral-100 font-medium text-black'
-                          : 'border-neutral-300 bg-white text-neutral-800 hover:border-neutral-500'
+                      className={`flex items-center gap-3 px-3.5 py-2.5 border text-sm cursor-pointer transition-colors ${
+                        isDark
+                          ? `rounded-lg ${
+                              selected
+                                ? 'border-[#f5a623] bg-[#f5a623]/12 font-medium text-white'
+                                : 'border-white/12 bg-[#1c1c21] text-zinc-300 hover:border-white/30'
+                            }`
+                          : `rounded-md ${
+                              selected
+                                ? 'border-black bg-neutral-100 font-medium text-black'
+                                : 'border-neutral-300 bg-white text-neutral-800 hover:border-neutral-500'
+                            }`
                       }`}
                     >
                       <input
@@ -282,7 +314,7 @@ export default function FormRenderer({
                         checked={selected}
                         disabled={disabled}
                         onChange={() => handleFieldChange(field, opt)}
-                        className="accent-black h-4 w-4"
+                        className={`${isDark ? 'accent-[#f5a623]' : 'accent-black'} h-4 w-4`}
                       />
                       <span>{opt}</span>
                     </label>
@@ -299,10 +331,18 @@ export default function FormRenderer({
                     return (
                       <label
                         key={opt}
-                        className={`flex items-center gap-3 px-3.5 py-2.5 border rounded-md text-sm cursor-pointer transition-colors ${
-                          checked
-                            ? 'border-black bg-neutral-100 font-medium text-black'
-                            : 'border-neutral-300 bg-white text-neutral-800 hover:border-neutral-500'
+                        className={`flex items-center gap-3 px-3.5 py-2.5 border text-sm cursor-pointer transition-colors ${
+                          isDark
+                            ? `rounded-lg ${
+                                checked
+                                  ? 'border-[#f5a623] bg-[#f5a623]/12 font-medium text-white'
+                                  : 'border-white/12 bg-[#1c1c21] text-zinc-300 hover:border-white/30'
+                              }`
+                            : `rounded-md ${
+                                checked
+                                  ? 'border-black bg-neutral-100 font-medium text-black'
+                                  : 'border-neutral-300 bg-white text-neutral-800 hover:border-neutral-500'
+                              }`
                         }`}
                       >
                         <input
@@ -310,20 +350,26 @@ export default function FormRenderer({
                           checked={checked}
                           disabled={disabled}
                           onChange={() => handleCheckboxOptionToggle(field, opt)}
-                          className="accent-black h-4 w-4 rounded-xs"
+                          className={`${isDark ? 'accent-[#f5a623]' : 'accent-black'} h-4 w-4 rounded-xs`}
                         />
                         <span>{opt}</span>
                       </label>
                     );
                   })
                 ) : (
-                  <label className="flex items-center gap-3 px-3.5 py-2.5 border border-neutral-300 rounded-md text-sm cursor-pointer hover:border-neutral-500">
+                  <label
+                    className={`flex items-center gap-3 px-3.5 py-2.5 border text-sm cursor-pointer transition-colors ${
+                      isDark
+                        ? 'rounded-lg border-white/12 bg-[#1c1c21] text-zinc-200 hover:border-white/30'
+                        : 'rounded-md border-neutral-300 hover:border-neutral-500'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={Boolean(value)}
                       disabled={disabled}
                       onChange={(e) => handleFieldChange(field, e.target.checked)}
-                      className="accent-black h-4 w-4"
+                      className={`${isDark ? 'accent-[#f5a623]' : 'accent-black'} h-4 w-4`}
                     />
                     <span>{field.placeholder || 'Yes, I confirm'}</span>
                   </label>
@@ -334,20 +380,26 @@ export default function FormRenderer({
             {field.type === 'file' && (
               <div>
                 {files[field.fieldId] ? (
-                  <div className="flex items-center justify-between px-3.5 py-2.5 border border-black bg-neutral-50 rounded-md text-sm">
+                  <div
+                    className={`flex items-center justify-between px-3.5 py-2.5 border text-sm ${
+                      isDark
+                        ? 'rounded-lg border-[#f5a623]/50 bg-[#1c1c21] text-[#f0eff4]'
+                        : 'rounded-md border-black bg-neutral-50 text-black'
+                    }`}
+                  >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="h-4 w-4 shrink-0 text-black" />
-                      <span className="truncate font-medium text-black">
+                      <FileText className={`h-4 w-4 shrink-0 ${isDark ? 'text-[#f5a623]' : 'text-black'}`} />
+                      <span className={`truncate font-medium ${isDark ? 'text-[#f0eff4]' : 'text-black'}`}>
                         {files[field.fieldId].name}
                       </span>
-                      <span className="text-xs text-neutral-500 shrink-0">
+                      <span className={`text-xs shrink-0 ${isDark ? 'text-zinc-400' : 'text-neutral-500'}`}>
                         ({(files[field.fieldId].size / 1024).toFixed(0)} KB)
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleFileChange(field, null)}
-                      className="p-1 text-neutral-500 hover:text-black cursor-pointer"
+                      className={`p-1 cursor-pointer ${isDark ? 'text-zinc-400 hover:text-white' : 'text-neutral-500 hover:text-black'}`}
                       aria-label="Remove file"
                     >
                       <X className="h-4 w-4" />
@@ -356,17 +408,25 @@ export default function FormRenderer({
                 ) : (
                   <label
                     htmlFor={`input-${field.fieldId}`}
-                    className={`flex flex-col items-center justify-center gap-1.5 px-4 py-5 border border-dashed rounded-md cursor-pointer transition-colors ${
-                      errorMsg
-                        ? 'border-black bg-neutral-100'
-                        : 'border-neutral-300 bg-neutral-50 hover:border-black'
+                    className={`flex flex-col items-center justify-center gap-1.5 px-4 py-5 border border-dashed cursor-pointer transition-colors ${
+                      isDark
+                        ? `rounded-lg ${
+                            errorMsg
+                              ? 'border-rose-400 bg-rose-500/10'
+                              : 'border-white/15 bg-[#1c1c21]/70 hover:border-[#f5a623]/60'
+                          }`
+                        : `rounded-md ${
+                            errorMsg
+                              ? 'border-black bg-neutral-100'
+                              : 'border-neutral-300 bg-neutral-50 hover:border-black'
+                          }`
                     }`}
                   >
-                    <Upload className="h-5 w-5 text-neutral-700" />
-                    <span className="text-xs font-medium text-black">
+                    <Upload className={`h-5 w-5 ${isDark ? 'text-[#f5a623]' : 'text-neutral-700'}`} />
+                    <span className={`text-xs font-medium ${isDark ? 'text-[#f0eff4]' : 'text-black'}`}>
                       Click to upload file
                     </span>
-                    <span className="text-[11px] text-neutral-500">
+                    <span className={`text-[11px] ${isDark ? 'text-zinc-400' : 'text-neutral-500'}`}>
                       Allowed: {(field.allowedFileTypes || ['.pdf', '.png', '.jpg']).join(', ')} •
                       Max {field.maxFileSizeMB || 5} MB
                     </span>
@@ -384,11 +444,11 @@ export default function FormRenderer({
             )}
 
             {field.helpText && (
-              <p className="text-xs text-neutral-500">{field.helpText}</p>
+              <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-neutral-500'}`}>{field.helpText}</p>
             )}
 
             {errorMsg && (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-black">
+              <p className={`flex items-center gap-1.5 text-xs font-medium ${isDark ? 'text-rose-400' : 'text-black'}`}>
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 <span>{errorMsg}</span>
               </p>
@@ -403,7 +463,11 @@ export default function FormRenderer({
           size="lg"
           loading={submitting}
           disabled={disabled}
-          className="w-full"
+          className={`w-full ${
+            isDark
+              ? '!bg-gradient-to-r !from-[#f5a623] !via-[#f0603a] !to-[#e91e8c] !text-white !border-0 !rounded-xl shadow-[0_4px_20px_rgba(245,166,35,0.3)] hover:opacity-95'
+              : ''
+          }`}
         >
           {previewMode ? 'Test Form Validation (Preview)' : submitLabel}
         </Button>

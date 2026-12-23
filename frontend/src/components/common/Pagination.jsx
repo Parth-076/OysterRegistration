@@ -7,29 +7,29 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
   const end = Math.min(page * limit, total);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-neutral-200 text-xs text-neutral-600">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-white/10 text-xs text-zinc-400">
       <span>
-        Showing <strong className="text-black">{start}</strong>–<strong className="text-black">{end}</strong> of{' '}
-        <strong className="text-black">{total}</strong> entries
+        Showing <strong className="text-white">{start}</strong>–<strong className="text-white">{end}</strong> of{' '}
+        <strong className="text-white">{total}</strong> entries
       </span>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="px-2.5 py-1.5 border border-neutral-300 rounded-md bg-white text-black hover:border-black disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1.5 border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           Prev
         </button>
-        <span className="px-3 py-1.5 font-medium text-black">
+        <span className="px-3 py-1.5 font-medium text-white">
           Page {page} of {totalPages}
         </span>
         <button
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="px-2.5 py-1.5 border border-neutral-300 rounded-md bg-white text-black hover:border-black disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1.5 border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
         >
           Next
           <ChevronRight className="h-3.5 w-3.5" />

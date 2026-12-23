@@ -11,20 +11,21 @@
   }
 }
 
-/* Monochrome-only scrollbar styling */
+/* Club dark scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: #0c0c0e;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #a3a3a3;
+  background: #28282f;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #525252;
+  background: #f5a623;
 }

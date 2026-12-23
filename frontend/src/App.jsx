@@ -27,12 +27,12 @@ export default function App() {
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/events/:slug" element={<EventDetailsPage />} />
-            <Route path="/events/:slug/register" element={<EventRegisterPage />} />
           </Route>
 
-          {/* Standalone About Us Page (no Apex Society header/footer) */}
+          {/* Standalone Club-Themed Pages (deep black, no Apex Society header/footer) */}
           <Route path="/about" element={<AboutUsPage />} />
           <Route path="/why-join-us" element={<AboutUsPage />} />
+          <Route path="/events/:slug/register" element={<EventRegisterPage />} />
 
           {/* Admin Authentication */}
           <Route path="/admin/login" element={<AdminLoginPage />} />

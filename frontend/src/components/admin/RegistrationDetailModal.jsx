@@ -106,17 +106,17 @@ export default function RegistrationDetailModal({
           href={entry.file.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 px-3 py-1.5 border border-neutral-300 rounded-md text-xs font-medium text-black hover:border-black bg-neutral-50"
+          className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/15 rounded-lg text-xs font-medium text-white hover:border-[#f5a623] bg-[#1c1c21]"
         >
-          <FileText className="h-3.5 w-3.5" />
+          <FileText className="h-3.5 w-3.5 text-[#f5a623]" />
           <span>{entry.file.originalName}</span>
-          <ExternalLink className="h-3 w-3 text-neutral-500" />
+          <ExternalLink className="h-3 w-3 text-zinc-400" />
         </a>
       );
     }
 
     if (entry.value === undefined || entry.value === null || entry.value === '') {
-      return <span className="text-neutral-400 italic">Not provided</span>;
+      return <span className="text-zinc-500 italic">Not provided</span>;
     }
 
     if (Array.isArray(entry.value)) {
@@ -129,7 +129,7 @@ export default function RegistrationDetailModal({
           ))}
         </div>
       ) : (
-        <span className="text-neutral-400 italic">None selected</span>
+        <span className="text-zinc-500 italic">None selected</span>
       );
     }
 
@@ -156,63 +156,63 @@ export default function RegistrationDetailModal({
         <div className="space-y-6">
           {error && <ErrorBanner message={error} />}
           {savedMsg && (
-            <div className="border border-black bg-neutral-100 px-3.5 py-2 rounded-md text-xs font-medium text-black flex items-center gap-2">
-              <Check className="h-3.5 w-3.5" />
+            <div className="border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 rounded-lg text-xs font-medium text-emerald-200 flex items-center gap-2">
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
               {savedMsg}
             </div>
           )}
 
           {/* Standard Student Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-50 border border-neutral-200 rounded-md p-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#1c1c21] border border-white/10 rounded-xl p-4 text-sm">
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-neutral-500">
+              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
                 Student Name
               </span>
-              <span className="font-semibold text-black">{registration.studentName || '—'}</span>
+              <span className="font-semibold text-white">{registration.studentName || '—'}</span>
             </div>
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-neutral-500">
+              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
                 Email Address
               </span>
-              <span className="font-medium text-black">{registration.email || '—'}</span>
+              <span className="font-medium text-white">{registration.email || '—'}</span>
             </div>
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-neutral-500">
+              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
                 Registration ID
               </span>
-              <span className="font-mono text-xs text-black">
+              <span className="font-mono text-xs text-[#f5a623]">
                 {registration.registrationCode || registration._id}
               </span>
             </div>
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-neutral-500">
+              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
                 Registered At
               </span>
-              <span className="text-neutral-800">{formatDateTime(registration.registeredAt)}</span>
+              <span className="text-zinc-300">{formatDateTime(registration.registeredAt)}</span>
             </div>
           </div>
 
           {/* Dynamic Submitted Form Answers */}
           <div>
-            <h3 className="text-xs font-mono uppercase tracking-widest text-neutral-500 mb-3">
+            <h3 className="text-xs font-mono uppercase tracking-widest text-zinc-400 mb-3">
               Submitted Form Responses
             </h3>
 
             {dynamicEntries.length === 0 ? (
-              <p className="text-sm text-neutral-500 italic">No form responses recorded.</p>
+              <p className="text-sm text-zinc-500 italic">No form responses recorded.</p>
             ) : (
-              <div className="divide-y divide-neutral-200 border border-neutral-200 rounded-md">
+              <div className="divide-y divide-white/10 border border-white/10 rounded-xl overflow-hidden bg-[#1c1c21]/60">
                 {dynamicEntries.map((entry) => (
                   <div key={entry.fieldId} className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div className="sm:col-span-5">
-                      <span className="block text-xs font-semibold text-neutral-700">
+                      <span className="block text-xs font-semibold text-zinc-200">
                         {entry.label}
                       </span>
-                      <span className="text-[10px] font-mono uppercase text-neutral-400">
+                      <span className="text-[10px] font-mono uppercase text-zinc-500">
                         {entry.type}
                       </span>
                     </div>
-                    <div className="sm:col-span-7 text-sm text-black">
+                    <div className="sm:col-span-7 text-sm text-white">
                       {renderAnswerValue(entry)}
                     </div>
                   </div>
@@ -222,13 +222,13 @@ export default function RegistrationDetailModal({
           </div>
 
           {/* Status Update & Delete */}
-          <div className="pt-4 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-neutral-600">Status:</label>
+              <label className="text-xs font-medium text-zinc-400">Status:</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="px-3 py-1.5 text-sm border border-neutral-300 rounded-md bg-white text-black focus:outline-none focus:border-black"
+                className="px-3 py-1.5 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
               >
                 <option value="confirmed">Confirmed</option>
                 <option value="pending">Pending</option>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, Mail, MapPin, Clock } from 'lucide-react';
 
-const CLUB_NAME = import.meta.env.VITE_CLUB_NAME || 'APEX SOCIETY';
+const CLUB_NAME = 'Oyster Kode Club';
 
 export default function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -10,20 +10,23 @@ export default function PublicLayout() {
   const isHome = pathname === '/';
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-black">
+    <div className="min-h-screen flex flex-col bg-black text-[#f0eff4]">
       {!isHome && (
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-neutral-200">
+        <header className="sticky top-0 z-40 bg-black/90 backdrop-blur-md border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="h-9 w-9 bg-black text-white flex items-center justify-center rounded-sm font-mono text-sm font-bold tracking-tighter">
-              AX
-            </div>
+            <img src="/logo4.png" alt="Oyster Kode Club" className="h-9 w-9 object-contain" />
             <div>
-              <span className="block text-sm font-bold tracking-wider uppercase text-black">
+              <span
+                className="block text-sm font-extrabold tracking-wider uppercase bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
+                }}
+              >
                 {CLUB_NAME}
               </span>
-              <span className="block text-[11px] text-neutral-500 leading-none">
-                Student Chapter
+              <span className="block text-[11px] text-zinc-400 leading-none">
+                Events &amp; Registrations
               </span>
             </div>
           </Link>
@@ -34,7 +37,7 @@ export default function PublicLayout() {
               end
               className={({ isActive }) =>
                 `transition-colors ${
-                  isActive ? 'text-black font-semibold' : 'text-neutral-600 hover:text-black'
+                  isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
                 }`
               }
             >
@@ -44,28 +47,28 @@ export default function PublicLayout() {
               to="/about"
               className={({ isActive }) =>
                 `transition-colors ${
-                  isActive ? 'text-black font-semibold' : 'text-neutral-600 hover:text-black'
+                  isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
                 }`
               }
             >
               About
             </NavLink>
-            <a href="/#contact" className="text-neutral-600 hover:text-black transition-colors">
+            <a href="/#contact" className="text-zinc-400 hover:text-white transition-colors">
               Contact
             </a>
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-black rounded-md text-xs font-medium text-black hover:bg-black hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-[#f5a623]/40 rounded-lg text-xs font-semibold text-white hover:border-[#e91e8c] hover:bg-[#e91e8c]/10 transition-colors"
             >
               Admin Portal
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#f5a623]" />
             </Link>
           </nav>
 
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-md border border-neutral-300 text-black hover:border-black cursor-pointer"
+            className="md:hidden p-2 rounded-lg border border-white/15 text-white hover:border-[#f5a623] cursor-pointer"
             aria-label="Toggle navigation"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -73,35 +76,35 @@ export default function PublicLayout() {
         </div>
 
         {menuOpen && (
-          <div className="md:hidden border-t border-neutral-200 bg-white px-4 py-4 space-y-3 text-sm">
+          <div className="md:hidden border-t border-white/10 bg-[#0c0c0e] px-4 py-4 space-y-3 text-sm">
             <Link
               to="/"
               onClick={() => setMenuOpen(false)}
-              className="block py-1.5 font-medium text-black"
+              className="block py-1.5 font-medium text-white"
             >
               Events
             </Link>
             <Link
               to="/about"
               onClick={() => setMenuOpen(false)}
-              className="block py-1.5 text-neutral-600"
+              className="block py-1.5 text-zinc-400 hover:text-white"
             >
               About
             </Link>
             <a
               href="/#contact"
               onClick={() => setMenuOpen(false)}
-              className="block py-1.5 text-neutral-600"
+              className="block py-1.5 text-zinc-400 hover:text-white"
             >
               Contact
             </a>
             <Link
               to="/admin"
               onClick={() => setMenuOpen(false)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black rounded-md text-xs font-medium text-black"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#f5a623]/40 rounded-lg text-xs font-semibold text-white"
             >
               Admin Portal
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#f5a623]" />
             </Link>
           </div>
         )}
@@ -113,19 +116,23 @@ export default function PublicLayout() {
       </main>
 
       {!isHome && (
-        <footer id="contact" className="bg-black text-white border-t border-neutral-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <footer id="contact" className="bg-black text-white border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
             <div>
               <div className="flex items-center gap-3 mb-4">
-                <div className="h-8 w-8 bg-white text-black flex items-center justify-center rounded-sm font-mono text-xs font-bold">
-                  AX
-                </div>
-                <span className="text-sm font-bold tracking-wider uppercase">{CLUB_NAME}</span>
+                <img src="/logo4.png" alt="Oyster Kode Club" className="h-8 w-8 object-contain" />
+                <span
+                  className="text-sm font-extrabold tracking-wider uppercase bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
+                  }}
+                >
+                  {CLUB_NAME}
+                </span>
               </div>
-              <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
-                A student-led engineering and design collective organizing technical symposia,
-                workshops, and campus hackathons throughout the academic year.
+              <p className="text-sm text-zinc-400 leading-relaxed max-w-sm">
+                More than a coding club — a launchpad for the next generation of builders.
               </p>
             </div>
 

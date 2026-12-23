@@ -140,30 +140,31 @@ export default function HomePage() {
       </section>
 
       {/* EVENTS LISTING SECTION */}
-      <section id="events" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section id="events" className="bg-black text-[#f0eff4] border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <p className="text-xs font-mono uppercase tracking-widest text-neutral-500 mb-1.5">
+            <p className="text-xs font-mono uppercase tracking-widest text-[#f5a623] mb-1.5">
               Event Calendar
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
-              Upcoming & Club Events
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Upcoming &amp; Club Events
             </h2>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative">
-              <Search className="h-4 w-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search events or venue..."
-                className="pl-9 pr-3 py-2 text-sm border border-neutral-300 rounded-md bg-white text-black focus:outline-none focus:border-black w-full sm:w-64"
+                className="pl-9 pr-3 py-2 text-sm border border-white/15 rounded-lg bg-[#141417] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#f5a623] w-full sm:w-64"
               />
             </div>
 
-            <div className="inline-flex border border-neutral-300 rounded-md overflow-hidden bg-white">
+            <div className="inline-flex border border-white/15 rounded-lg overflow-hidden bg-[#141417]">
               {[
                 { key: 'upcoming', label: 'Upcoming' },
                 { key: 'all', label: 'All' },
@@ -173,10 +174,10 @@ export default function HomePage() {
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`px-3.5 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                  className={`px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors ${
                     statusFilter === tab.key
-                      ? 'bg-black text-white'
-                      : 'text-neutral-600 hover:text-black hover:bg-neutral-50'
+                      ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/5'
                   }`}
                 >
                   {tab.label}
@@ -202,6 +203,7 @@ export default function HomePage() {
             ))}
           </div>
         )}
+        </div>
       </section>
     </div>
   );
