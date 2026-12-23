@@ -119,13 +119,22 @@ export default function FormBuilder({ fields = [], onChange, onSaveForm = null, 
     let working = [...fields];
     const starterSpecs = [
       { type: 'text', label: 'Full Name', placeholder: 'Enter your full name', required: true, minLength: 2 },
-      { type: 'email', label: 'Email Address', placeholder: 'student@college.edu', required: true },
-      { type: 'phone', label: 'Phone Number', placeholder: '+91 98765 43210', required: true },
+      { type: 'number', label: 'PRN', placeholder: 'Enter your PRN', required: true },
+      { type: 'number', label: 'Mobile Number', placeholder: 'Enter your 10-digit mobile number', required: true },
       {
         type: 'dropdown',
         label: 'Department',
         required: true,
-        options: ['Computer Science', 'Information Technology', 'Electronics', 'Mechanical', 'Civil'],
+        options: [
+          'Computer Science',
+          'Information Technology',
+          'Electronics and Telecommunication',
+          'Robotics and Automation',
+          'Mechatronics',
+          'Mechanical',
+          'Civil',
+          'other',
+        ],
       },
     ];
 

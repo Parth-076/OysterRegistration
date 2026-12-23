@@ -9,6 +9,115 @@ const escapeCsvCell = (value) => {
   return `"${escaped}"`;
 };
 
+const formatCsvStatus = (status) => {
+  if (status === 'present') return 'Present';
+  if (status === 'absent') return 'Absent';
+  if (status === 'not_marked') return 'Not Marked';
+  if (status === 'cancelled') return 'Cancelled';
+  if (status === 'confirmed') return 'Registered';
+  return String(status || '');
+};
+
+const buildAttendanceStageCsv = (students, selectedDay, attendanceMode) => {
+  const dayLabel = attendanceMode === 'daily' ? `Day ${selectedDay}` : 'Event (One-Time)';
+  const headers = [
+    'Student Name',
+    'PRN',
+    'Registration ID',
+    'Email',
+    'Phone',
+    'Department',
+    'Academic Year',
+    'Registration Status',
+    'Registration Date',
+    'Selected Day',
+    'Attendance Status',
+    'Attendance Timestamp',
+  ];
+
+  const headerRow = headers.map(escapeCsvCell).join(',');
+  const rows = students.map((s) =>
+    [
+      s.studentName || '',
+      s.prn || '',
+      s.registrationCode || String(s._id),
+      s.email || '',
+      s.phone || '',
+      s.department || '',
+      s.academicYear || '',
+      s.registrationStatus === 'cancelled' ? 'Cancelled' : 'Registered',
+      s.registeredAt ? new Date(s.registeredAt).toISOString() : '',
+      dayLabel,
+      s.registrationStatus === 'cancelled' ? 'Cancelled' : formatCsvStatus(s.attendanceStatus),
+      s.markedAt ? new Date(s.markedAt).toISOString() : '',
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  return `\uFEFF${[headerRow, ...rows].join('\r\n')}`;
+};
+
+const buildCompleteAttendanceReportCsv = (event, students) => {
+  const totalDays = event.attendanceMode === 'daily' ? Math.max(1, Number(event.totalDays) || 1) : 1;
+  const dayHeaders =
+    event.attendanceMode === 'daily'
+      ? Array.from({ length: totalDays }, (_, i) => `Day ${i + 1}`)
+      : ['Attendance Status'];
+
+  const headers = [
+    'Student Name',
+    'PRN',
+    'Registration ID',
+    'Email',
+    'Phone',
+    'Department',
+    'Registration Status',
+    ...dayHeaders,
+    'Days Present',
+    'Total Days',
+    'Attendance Percentage',
+  ];
+
+  const headerRow = headers.map(escapeCsvCell).join(',');
+  const rows = students.map((s) => {
+    const isCancelled = s.registrationStatus === 'cancelled';
+    const dayValues = Array.from({ length: totalDays }, (_, i) => {
+      if (isCancelled) return 'Cancelled';
+      const dayNum = i + 1;
+      const st = s.dayStatuses?.[dayNum]?.status || 'not_marked';
+      return formatCsvStatus(st);
+    });
+
+    const daysPresent = isCancelled
+      ? 0
+      : Array.from({ length: totalDays }, (_, i) => (s.dayStatuses?.[i + 1]?.status === 'present' ? 1 : 0)).reduce(
+          (a, b) => a + b,
+          0
+        );
+
+    const pct = isCancelled ? '0%' : `${Math.round((daysPresent / totalDays) * 1000) / 10}%`;
+
+    return [
+      s.studentName || '',
+      s.prn || '',
+      s.registrationCode || String(s._id),
+      s.email || '',
+      s.phone || '',
+      s.department || '',
+      isCancelled ? 'Cancelled' : 'Registered',
+      ...dayValues,
+      daysPresent,
+      totalDays,
+      pct,
+    ]
+      .map(escapeCsvCell)
+      .join(',');
+  });
+
+  return `\uFEFF${[headerRow, ...rows].join('\r\n')}`;
+};
+
 const buildRegistrationsCsv = (event, registrations) => {
   const formFields = event.formFields || [];
   const baseHeaders = [
@@ -53,4 +162,6 @@ const buildRegistrationsCsv = (event, registrations) => {
 
 module.exports = {
   buildRegistrationsCsv,
+  buildAttendanceStageCsv,
+  buildCompleteAttendanceReportCsv,
 };

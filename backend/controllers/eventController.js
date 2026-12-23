@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const Event = require('../models/Event');
 const Registration = require('../models/Registration');
+const Attendance = require('../models/Attendance');
+const AttendanceHistory = require('../models/AttendanceHistory');
 const Admin = require('../models/Admin');
 const AppError = require('../utils/AppError');
 const generateUniqueSlug = require('../utils/generateSlug');
@@ -165,6 +167,35 @@ const getEventBySlugOrId = async (req, res, next) => {
   }
 };
 
+const parseEventDatesArray = (input) => {
+  if (!input) return [];
+  const raw = typeof input === 'string' ? JSON.parse(input) : input;
+  if (!Array.isArray(raw)) {
+    throw new AppError('eventDates must be an array of valid dates.', 400);
+  }
+  const seen = new Set();
+  const parsed = raw
+    .filter(Boolean)
+    .map((val) => {
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) {
+        throw new AppError('One or more eventDates are invalid.', 400);
+      }
+      return d;
+    })
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  const unique = [];
+  for (const d of parsed) {
+    const key = String(d.getTime());
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(d);
+    }
+  }
+  return unique;
+};
+
 const createEvent = async (req, res, next) => {
   try {
     const {
@@ -173,6 +204,9 @@ const createEvent = async (req, res, next) => {
       banner,
       bannerPublicId,
       eventDate,
+      endDate,
+      eventDates,
+      attendanceMode,
       registrationDeadline,
       venue,
       maxParticipants,
@@ -183,21 +217,48 @@ const createEvent = async (req, res, next) => {
       formFields,
     } = req.body;
 
-    if (!title || !description || !eventDate || !registrationDeadline || !venue) {
+    const normalizedEventDates = parseEventDatesArray(eventDates);
+
+    if (!title || !description || (!eventDate && normalizedEventDates.length === 0) || !registrationDeadline || !venue) {
       return next(
         new AppError(
-          'Title, description, event date, registration deadline, and venue are required.',
+          'Title, description, event date(s), registration deadline, and venue are required.',
           400
         )
       );
     }
 
-    const parsedEventDate = new Date(eventDate);
+    const parsedEventDate = normalizedEventDates.length > 0 ? normalizedEventDates[0] : new Date(eventDate);
     const parsedDeadline = new Date(registrationDeadline);
+    const parsedEndDate =
+      normalizedEventDates.length > 0
+        ? normalizedEventDates[normalizedEventDates.length - 1]
+        : endDate
+          ? new Date(endDate)
+          : parsedEventDate;
 
-    if (Number.isNaN(parsedEventDate.getTime()) || Number.isNaN(parsedDeadline.getTime())) {
-      return next(new AppError('Please provide valid dates for eventDate and registrationDeadline.', 400));
+    if (
+      Number.isNaN(parsedEventDate.getTime()) ||
+      Number.isNaN(parsedDeadline.getTime()) ||
+      Number.isNaN(parsedEndDate.getTime())
+    ) {
+      return next(new AppError('Please provide valid dates for eventDate, endDate, and registrationDeadline.', 400));
     }
+
+    if (parsedEndDate < parsedEventDate) {
+      return next(new AppError('Event end date cannot be earlier than the event start date.', 400));
+    }
+
+    const totalDays =
+      normalizedEventDates.length > 0
+        ? normalizedEventDates.length
+        : Event.computeTotalDays(parsedEventDate, parsedEndDate);
+    const resolvedAttendanceMode =
+      totalDays <= 1
+        ? 'one_time'
+        : ['one_time', 'daily'].includes(attendanceMode)
+          ? attendanceMode
+          : 'one_time';
 
     let finalBanner = banner ? String(banner).trim() : '';
     let finalBannerPublicId = bannerPublicId ? String(bannerPublicId).trim() : '';
@@ -227,6 +288,10 @@ const createEvent = async (req, res, next) => {
       banner: finalBanner,
       bannerPublicId: finalBannerPublicId,
       eventDate: parsedEventDate,
+      endDate: parsedEndDate,
+      eventDates: normalizedEventDates,
+      totalDays,
+      attendanceMode: resolvedAttendanceMode,
       registrationDeadline: parsedDeadline,
       venue: String(venue).trim(),
       maxParticipants: maxParticipants !== undefined && maxParticipants !== '' ? Number(maxParticipants) : 0,
@@ -266,6 +331,9 @@ const updateEvent = async (req, res, next) => {
       banner,
       bannerPublicId,
       eventDate,
+      endDate,
+      eventDates,
+      attendanceMode,
       registrationDeadline,
       venue,
       maxParticipants,
@@ -284,10 +352,33 @@ const updateEvent = async (req, res, next) => {
       }
     }
     if (description !== undefined) event.description = String(description).trim();
-    if (eventDate !== undefined) {
+    if (eventDates !== undefined) {
+      const normalized = parseEventDatesArray(eventDates);
+      event.eventDates = normalized;
+      if (normalized.length > 0) {
+        event.eventDate = normalized[0];
+        event.endDate = normalized[normalized.length - 1];
+        event.totalDays = normalized.length;
+      }
+    }
+    if (eventDate !== undefined && (!eventDates || event.eventDates.length === 0)) {
       const d = new Date(eventDate);
       if (Number.isNaN(d.getTime())) return next(new AppError('Invalid eventDate.', 400));
       event.eventDate = d;
+    }
+    if (endDate !== undefined && (!eventDates || event.eventDates.length === 0)) {
+      const d = endDate ? new Date(endDate) : event.eventDate;
+      if (Number.isNaN(d.getTime())) return next(new AppError('Invalid endDate.', 400));
+      if (d < event.eventDate) {
+        return next(new AppError('Event end date cannot be earlier than the event start date.', 400));
+      }
+      event.endDate = d;
+    }
+    if (attendanceMode !== undefined) {
+      if (!['one_time', 'daily'].includes(attendanceMode)) {
+        return next(new AppError('attendanceMode must be one_time or daily.', 400));
+      }
+      event.attendanceMode = attendanceMode;
     }
     if (registrationDeadline !== undefined) {
       const d = new Date(registrationDeadline);
@@ -372,6 +463,8 @@ const deleteEvent = async (req, res, next) => {
     }
 
     await Registration.deleteMany({ eventId: event._id });
+    await Attendance.deleteMany({ eventId: event._id });
+    await AttendanceHistory.deleteMany({ eventId: event._id });
     await event.deleteOne();
 
     res.status(200).json({

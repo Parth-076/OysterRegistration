@@ -222,10 +222,10 @@ export default function AdminEventsPage() {
                         <Link
                           to={`/admin/events/${event._id}`}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-white/15 rounded-lg hover:border-[#f5a623] text-white bg-[#1c1c21]"
-                          title="Manage registered students"
+                          title="Manage students & attendance"
                         >
                           <Users className="h-3.5 w-3.5" />
-                          Students
+                          Manage
                         </Link>
                         <Link
                           to={`/admin/events/${event._id}/edit`}

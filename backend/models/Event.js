@@ -122,6 +122,28 @@ const eventSchema = new mongoose.Schema(
       type: Date,
       required: [true, 'Event date is required'],
     },
+    endDate: {
+      type: Date,
+      default: null,
+    },
+    eventDates: {
+      type: [Date],
+      default: [],
+    },
+    totalDays: {
+      type: Number,
+      default: 1,
+      min: [1, 'Total days must be at least 1'],
+    },
+    attendanceMode: {
+      type: String,
+      enum: ['one_time', 'daily'],
+      default: 'one_time',
+    },
+    closedAttendanceDays: {
+      type: [Number],
+      default: [],
+    },
     registrationDeadline: {
       type: Date,
       required: [true, 'Registration deadline is required'],
@@ -181,5 +203,54 @@ const eventSchema = new mongoose.Schema(
 eventSchema.index({ eventStatus: 1, eventDate: 1 });
 eventSchema.index({ isPublished: 1, isFeatured: 1 });
 
+const computeTotalDays = (startDate, endDate) => {
+  if (!startDate) return 1;
+  const start = new Date(startDate);
+  if (Number.isNaN(start.getTime())) return 1;
+  if (!endDate) return 1;
+  const end = new Date(endDate);
+  if (Number.isNaN(end.getTime())) return 1;
+  const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+  const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
+  if (endUtc <= startUtc) return 1;
+  return Math.floor((endUtc - startUtc) / 86400000) + 1;
+};
+
+eventSchema.pre('validate', function syncAttendanceDefaults() {
+  if (Array.isArray(this.eventDates) && this.eventDates.length > 0) {
+    const seen = new Set();
+    const sortedUnique = [];
+    const sorted = [...this.eventDates]
+      .map((d) => new Date(d))
+      .filter((d) => !Number.isNaN(d.getTime()))
+      .sort((a, b) => a.getTime() - b.getTime());
+
+    for (const d of sorted) {
+      const key = String(d.getTime());
+      if (!seen.has(key)) {
+        seen.add(key);
+        sortedUnique.push(d);
+      }
+    }
+
+    if (sortedUnique.length > 0) {
+      this.eventDates = sortedUnique;
+      this.eventDate = sortedUnique[0];
+      this.endDate = sortedUnique[sortedUnique.length - 1];
+      this.totalDays = sortedUnique.length;
+    }
+  } else {
+    if (!this.endDate || new Date(this.endDate) < new Date(this.eventDate)) {
+      this.endDate = this.eventDate;
+    }
+    this.totalDays = computeTotalDays(this.eventDate, this.endDate);
+  }
+
+  if (this.totalDays <= 1) {
+    this.attendanceMode = 'one_time';
+  }
+});
+
 module.exports = mongoose.model('Event', eventSchema);
 module.exports.VALID_FIELD_TYPES = VALID_FIELD_TYPES;
+module.exports.computeTotalDays = computeTotalDays;

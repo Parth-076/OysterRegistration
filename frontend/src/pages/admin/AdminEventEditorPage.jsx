@@ -6,8 +6,10 @@ import {
   Eye,
   FileText,
   MapPin,
+  Plus,
   Save,
   Sliders,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
@@ -38,17 +40,33 @@ const DEFAULT_FORM_FIELDS = [
   },
   {
     fieldId: 'field_002',
-    type: 'email',
-    label: 'Email Address',
-    placeholder: 'student@college.edu',
+    type: 'number',
+    label: 'PRN',
+    placeholder: 'Enter your PRN',
     required: true,
   },
   {
     fieldId: 'field_003',
+    type: 'number',
+    label: 'Mobile Number',
+    placeholder: 'Enter your 10-digit mobile number',
+    required: true,
+  },
+  {
+    fieldId: 'field_004',
     type: 'dropdown',
     label: 'Department',
     required: true,
-    options: ['Computer Science', 'Information Technology', 'Electronics', 'Mechanical', 'Civil'],
+    options: [
+      'Computer Science',
+      'Information Technology',
+      'Electronics and Telecommunication',
+      'Robotics and Automation',
+      'Mechatronics',
+      'Mechanical',
+      'Civil',
+      'other',
+    ],
   },
 ];
 
@@ -70,6 +88,8 @@ export default function AdminEventEditorPage() {
     banner: '',
     bannerPublicId: '',
     eventDate: '',
+    eventDates: [''],
+    attendanceMode: 'one_time',
     registrationDeadline: '',
     venue: '',
     maxParticipants: 0,
@@ -78,6 +98,8 @@ export default function AdminEventEditorPage() {
     isPublished: true,
     isFeatured: false,
   });
+
+  const computedDays = Math.max(1, formState.eventDates.length);
 
   const [formFields, setFormFields] = useState(isEditing ? [] : DEFAULT_FORM_FIELDS);
 
@@ -89,12 +111,18 @@ export default function AdminEventEditorPage() {
       setError('');
       try {
         const evt = await fetchEventBySlugOrId(id);
+        const loadedDates =
+          Array.isArray(evt.eventDates) && evt.eventDates.length > 0
+            ? evt.eventDates.map((d) => toDateTimeLocalValue(d))
+            : [toDateTimeLocalValue(evt.eventDate)];
         setFormState({
           title: evt.title || '',
           description: evt.description || '',
           banner: evt.banner || '',
           bannerPublicId: evt.bannerPublicId || '',
-          eventDate: toDateTimeLocalValue(evt.eventDate),
+          eventDate: loadedDates[0] || toDateTimeLocalValue(evt.eventDate),
+          eventDates: loadedDates,
+          attendanceMode: evt.attendanceMode || 'one_time',
           registrationDeadline: toDateTimeLocalValue(evt.registrationDeadline),
           venue: evt.venue || '',
           maxParticipants: evt.maxParticipants ?? 0,
@@ -137,32 +165,46 @@ export default function AdminEventEditorPage() {
     setError('');
     setSuccessMsg('');
 
+    const cleanDates = formState.eventDates.filter(Boolean);
     if (
       !formState.title.trim() ||
       !formState.description.trim() ||
-      !formState.eventDate ||
+      cleanDates.length === 0 ||
       !formState.registrationDeadline ||
       !formState.venue.trim()
     ) {
       setActiveTab('details');
-      setError('Please complete all required event details (title, description, dates, and venue).');
+      setError('Please complete all required event details (title, description, at least one event date, deadline, and venue).');
       return;
     }
 
     setSaving(true);
     try {
+      const isoDates = cleanDates.map((d) => new Date(d).toISOString());
       const payload = {
         ...formState,
         isPublished: overridePublish !== null ? overridePublish : formState.isPublished,
         maxParticipants: Number(formState.maxParticipants) || 0,
-        eventDate: new Date(formState.eventDate).toISOString(),
+        eventDate: isoDates[0],
+        eventDates: isoDates,
+        attendanceMode: computedDays <= 1 ? 'one_time' : formState.attendanceMode,
         registrationDeadline: new Date(formState.registrationDeadline).toISOString(),
         formFields,
       };
 
       if (isEditing) {
         const updated = await updateEvent(id, payload);
-        setFormState((prev) => ({ ...prev, isPublished: updated.isPublished }));
+        const updatedDates =
+          Array.isArray(updated.eventDates) && updated.eventDates.length > 0
+            ? updated.eventDates.map((d) => toDateTimeLocalValue(d))
+            : [toDateTimeLocalValue(updated.eventDate)];
+        setFormState((prev) => ({
+          ...prev,
+          isPublished: updated.isPublished,
+          attendanceMode: updated.attendanceMode || prev.attendanceMode,
+          eventDate: updatedDates[0] || prev.eventDate,
+          eventDates: updatedDates,
+        }));
         setSuccessMsg('Event and registration form saved.');
       } else {
         const created = await createEvent(payload);
@@ -287,17 +329,89 @@ export default function AdminEventEditorPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
-                    Event Date &amp; Time *
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={formState.eventDate}
-                    onChange={(e) => setFormState((p) => ({ ...p, eventDate: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
-                  />
+              {/* Dynamic Event Dates + Registration Deadline */}
+              <div className="space-y-4">
+                <div className="border border-white/10 rounded-xl bg-[#1c1c21]/50 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300">
+                        Event Dates *
+                      </label>
+                      <p className="text-[11px] text-zinc-400">
+                        Add one date for a single-day event, or add any custom dates (e.g. two weekends = 4 days).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormState((p) => {
+                          const last = p.eventDates.filter(Boolean).slice(-1)[0];
+                          let nextVal = '';
+                          if (last) {
+                            const d = new Date(last);
+                            if (!Number.isNaN(d.getTime())) {
+                              d.setDate(d.getDate() + 1);
+                              nextVal = toDateTimeLocalValue(d.toISOString());
+                            }
+                          }
+                          return {
+                            ...p,
+                            eventDates: [...p.eventDates, nextVal],
+                          };
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#f5a623]/40 bg-[#f5a623]/10 text-[#f5a623] hover:bg-[#f5a623]/20 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Event Day
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {formState.eventDates.map((dateVal, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span className="text-xs font-mono text-zinc-400 w-12 shrink-0">
+                          Day {idx + 1}
+                        </span>
+                        <input
+                          type="datetime-local"
+                          value={dateVal}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormState((p) => {
+                              const next = [...p.eventDates];
+                              next[idx] = val;
+                              return {
+                                ...p,
+                                eventDates: next,
+                                eventDate: next[0] || '',
+                              };
+                            });
+                          }}
+                          className="flex-1 px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
+                        />
+                        {formState.eventDates.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormState((p) => {
+                                const next = p.eventDates.filter((_, i) => i !== idx);
+                                return {
+                                  ...p,
+                                  eventDates: next,
+                                  eventDate: next[0] || '',
+                                };
+                              })
+                            }
+                            className="p-2 border border-white/12 rounded-lg text-zinc-400 hover:text-rose-300 hover:border-rose-400 cursor-pointer"
+                            title="Remove day"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
@@ -310,8 +424,82 @@ export default function AdminEventEditorPage() {
                     onChange={(e) =>
                       setFormState((p) => ({ ...p, registrationDeadline: e.target.value }))
                     }
-                    className="w-full px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
+                    className="w-full sm:max-w-sm px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
                   />
+                </div>
+              </div>
+
+              {/* Attendance Configuration */}
+              <div className="border border-white/10 rounded-xl bg-[#1c1c21]/70 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-white">
+                      Attendance Configuration
+                    </h3>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      {computedDays > 1
+                        ? `Multi-day event detected (${computedDays} days). Choose how organizers mark attendance.`
+                        : 'Single-day event uses One-Time Attendance by default.'}
+                    </p>
+                  </div>
+                  <Badge variant="dark">
+                    {computedDays} {computedDays === 1 ? 'Day' : 'Days'}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      (computedDays <= 1 ? 'one_time' : formState.attendanceMode) === 'one_time'
+                        ? 'border-[#f5a623] bg-[#f5a623]/10'
+                        : 'border-white/10 bg-black/40 hover:border-white/25'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="attendanceMode"
+                      value="one_time"
+                      checked={(computedDays <= 1 ? 'one_time' : formState.attendanceMode) === 'one_time'}
+                      onChange={() => setFormState((p) => ({ ...p, attendanceMode: 'one_time' }))}
+                      className="accent-[#f5a623] mt-0.5"
+                    />
+                    <div>
+                      <span className="block text-xs font-semibold text-white">
+                        One-Time Attendance
+                      </span>
+                      <span className="block text-[11px] text-zinc-400 mt-0.5">
+                        Student checks in once; valid for the entire event.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
+                      computedDays <= 1
+                        ? 'border-white/5 bg-black/20 opacity-50 cursor-not-allowed'
+                        : formState.attendanceMode === 'daily'
+                          ? 'border-[#f5a623] bg-[#f5a623]/10 cursor-pointer'
+                          : 'border-white/10 bg-black/40 hover:border-white/25 cursor-pointer'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="attendanceMode"
+                      value="daily"
+                      disabled={computedDays <= 1}
+                      checked={computedDays > 1 && formState.attendanceMode === 'daily'}
+                      onChange={() => setFormState((p) => ({ ...p, attendanceMode: 'daily' }))}
+                      className="accent-[#f5a623] mt-0.5"
+                    />
+                    <div>
+                      <span className="block text-xs font-semibold text-white">
+                        Daily Attendance
+                      </span>
+                      <span className="block text-[11px] text-zinc-400 mt-0.5">
+                        Separate check-in &amp; history for each event day.
+                      </span>
+                    </div>
+                  </label>
                 </div>
               </div>
 
