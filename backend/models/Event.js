@@ -164,6 +164,11 @@ const eventSchema = new mongoose.Schema(
       enum: ['open', 'closed'],
       default: 'open',
     },
+    workflowType: {
+      type: String,
+      enum: ['standard', 'recruitment'],
+      default: 'standard',
+    },
     eventStatus: {
       type: String,
       enum: ['upcoming', 'completed', 'cancelled'],

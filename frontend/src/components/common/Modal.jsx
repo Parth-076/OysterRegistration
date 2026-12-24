@@ -18,22 +18,22 @@ export default function Modal({ isOpen, onClose, title, subtitle = '', maxWidth 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
       <div
-        className={`w-full ${maxWidth} bg-[#141417] border border-white/12 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] text-[#f0eff4]`}
+        className={`w-full ${maxWidth} bg-black border border-white/20 rounded-xl shadow-2xl flex flex-col max-h-[90vh] text-white`}
         role="dialog"
         aria-modal="true"
       >
-        <div className="px-6 py-4 border-b border-white/10 flex items-start justify-between gap-4">
+        <div className="px-6 py-4 border-b border-white/15 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-white">{title}</h2>
-            {subtitle && <p className="text-xs text-zinc-400 mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-white/60 mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-white/60 hover:text-orange-400 hover:bg-white/10 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

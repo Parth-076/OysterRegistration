@@ -106,17 +106,17 @@ export default function RegistrationDetailModal({
           href={entry.file.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/15 rounded-lg text-xs font-medium text-white hover:border-[#f5a623] bg-[#1c1c21]"
+          className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/15 rounded-lg text-xs font-medium text-white hover:border-orange-500 bg-black"
         >
-          <FileText className="h-3.5 w-3.5 text-[#f5a623]" />
+          <FileText className="h-3.5 w-3.5 text-orange-500" />
           <span>{entry.file.originalName}</span>
-          <ExternalLink className="h-3 w-3 text-zinc-400" />
+          <ExternalLink className="h-3 w-3 text-white/60" />
         </a>
       );
     }
 
     if (entry.value === undefined || entry.value === null || entry.value === '') {
-      return <span className="text-zinc-500 italic">Not provided</span>;
+      return <span className="text-white/45 italic">Not provided</span>;
     }
 
     if (Array.isArray(entry.value)) {
@@ -129,7 +129,7 @@ export default function RegistrationDetailModal({
           ))}
         </div>
       ) : (
-        <span className="text-zinc-500 italic">None selected</span>
+        <span className="text-white/45 italic">None selected</span>
       );
     }
 
@@ -163,52 +163,52 @@ export default function RegistrationDetailModal({
           )}
 
           {/* Standard Student Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#1c1c21] border border-white/10 rounded-xl p-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-black border border-white/15 rounded-xl p-4 text-sm">
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
+              <span className="block text-[11px] uppercase tracking-wider text-white/60">
                 Student Name
               </span>
               <span className="font-semibold text-white">{registration.studentName || '—'}</span>
             </div>
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
+              <span className="block text-[11px] uppercase tracking-wider text-white/60">
                 Email Address
               </span>
               <span className="font-medium text-white">{registration.email || '—'}</span>
             </div>
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
+              <span className="block text-[11px] uppercase tracking-wider text-white/60">
                 Registration ID
               </span>
-              <span className="font-mono text-xs text-[#f5a623]">
+              <span className="font-mono text-xs text-orange-500">
                 {registration.registrationCode || registration._id}
               </span>
             </div>
             <div>
-              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">
+              <span className="block text-[11px] uppercase tracking-wider text-white/60">
                 Registered At
               </span>
-              <span className="text-zinc-300">{formatDateTime(registration.registeredAt)}</span>
+              <span className="text-white/80">{formatDateTime(registration.registeredAt)}</span>
             </div>
           </div>
 
           {/* Dynamic Submitted Form Answers */}
           <div>
-            <h3 className="text-xs font-mono uppercase tracking-widest text-zinc-400 mb-3">
+            <h3 className="text-xs font-mono uppercase tracking-widest text-white/60 mb-3">
               Submitted Form Responses
             </h3>
 
             {dynamicEntries.length === 0 ? (
-              <p className="text-sm text-zinc-500 italic">No form responses recorded.</p>
+              <p className="text-sm text-white/45 italic">No form responses recorded.</p>
             ) : (
-              <div className="divide-y divide-white/10 border border-white/10 rounded-xl overflow-hidden bg-[#1c1c21]/60">
+              <div className="divide-y divide-white/10 border border-white/15 rounded-xl overflow-hidden bg-black">
                 {dynamicEntries.map((entry) => (
                   <div key={entry.fieldId} className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div className="sm:col-span-5">
-                      <span className="block text-xs font-semibold text-zinc-200">
+                      <span className="block text-xs font-semibold text-white/90">
                         {entry.label}
                       </span>
-                      <span className="text-[10px] font-mono uppercase text-zinc-500">
+                      <span className="text-[10px] font-mono uppercase text-white/45">
                         {entry.type}
                       </span>
                     </div>
@@ -222,13 +222,13 @@ export default function RegistrationDetailModal({
           </div>
 
           {/* Status Update & Delete */}
-          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-zinc-400">Status:</label>
+              <label className="text-xs font-medium text-white/60">Status:</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="px-3 py-1.5 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
+                className="px-3 py-1.5 text-sm border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
               >
                 <option value="confirmed">Confirmed</option>
                 <option value="pending">Pending</option>

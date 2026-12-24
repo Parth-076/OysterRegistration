@@ -3,6 +3,7 @@ const Event = require('../models/Event');
 const Registration = require('../models/Registration');
 const Attendance = require('../models/Attendance');
 const AttendanceHistory = require('../models/AttendanceHistory');
+const CandidateRecruitment = require('../models/CandidateRecruitment');
 const AppError = require('../utils/AppError');
 const {
   buildAttendanceStageCsv,
@@ -229,6 +230,7 @@ const buildAttendanceViewData = async (event, requestedDay = 1) => {
       totalDays,
       effectiveDays,
       attendanceMode: event.attendanceMode || 'one_time',
+      workflowType: event.workflowType || 'standard',
       registrationStatus: event.registrationStatus || 'open',
       closedAttendanceDays: event.closedAttendanceDays || [],
       days,
@@ -475,6 +477,47 @@ const markAttendance = async (req, res, next) => {
       changedBy: req.admin?._id || null,
       changedByName: adminName,
     });
+
+    // If recruitment event and marked present, ensure candidate enters Aptitude stage (while staying in Registered)
+    if (event.workflowType === 'recruitment' && status === 'present') {
+      let rec = await CandidateRecruitment.findOne({
+        eventId: event._id,
+        registrationId: registration._id,
+      });
+      if (!rec) {
+        rec = new CandidateRecruitment({
+          eventId: event._id,
+          registrationId: registration._id,
+          currentStage: 'aptitude',
+          history: [
+            {
+              previousStage: 'registered',
+              newStage: 'aptitude',
+              action: 'move_to_aptitude',
+              finalDecision: 'in_progress',
+              note: 'Auto-moved on attendance check-in',
+              changedAt: now,
+              changedBy: req.admin?._id || null,
+              changedByName: adminName,
+            },
+          ],
+        });
+        await rec.save();
+      } else if (rec.currentStage === 'registered') {
+        rec.currentStage = 'aptitude';
+        rec.history.push({
+          previousStage: 'registered',
+          newStage: 'aptitude',
+          action: 'move_to_aptitude',
+          finalDecision: 'in_progress',
+          note: 'Auto-moved on attendance check-in',
+          changedAt: now,
+          changedBy: req.admin?._id || null,
+          changedByName: adminName,
+        });
+        await rec.save();
+      }
+    }
 
     res.status(200).json({
       success: true,

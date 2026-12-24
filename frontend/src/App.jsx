@@ -9,6 +9,7 @@ import HomePage from './pages/public/HomePage';
 import AboutUsPage from './pages/public/AboutUsPage';
 import EventDetailsPage from './pages/public/EventDetailsPage';
 import EventRegisterPage from './pages/public/EventRegisterPage';
+import PanelPortalPage from './pages/public/PanelPortalPage';
 
 import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -54,6 +55,10 @@ export default function App() {
             <Route path="registrations" element={<AdminRegistrationsPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>
+
+          {/* Direct Interview Panel Portal (no admin login required, e.g. /panel1, /panel2) */}
+          <Route path="/panel/:slug" element={<PanelPortalPage />} />
+          <Route path="/:slug" element={<PanelPortalPage />} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />

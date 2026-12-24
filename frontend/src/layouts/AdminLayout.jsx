@@ -34,26 +34,21 @@ export default function AdminLayout() {
   };
 
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full bg-[#0c0c0e] text-white">
-      <div className="px-5 h-16 border-b border-white/10 flex items-center justify-between">
+    <div className="flex flex-col h-full bg-black text-white">
+      <div className="px-5 h-16 border-b border-white/15 flex items-center justify-between">
         <Link to="/admin" className="flex items-center gap-2.5" onClick={() => setSidebarOpen(false)}>
           <img src="/logo4.png" alt="Oyster Kode Club" className="h-7 w-7 object-contain" />
           <div>
-            <span
-              className="block text-xs font-extrabold tracking-wider uppercase bg-clip-text text-transparent"
-              style={{
-                backgroundImage: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
-              }}
-            >
+            <span className="block text-xs font-extrabold tracking-wider uppercase text-white">
               {CLUB_NAME}
             </span>
-            <span className="block text-[10px] text-zinc-400">Admin Console</span>
+            <span className="block text-[10px] text-orange-500 font-medium">Admin Console</span>
           </div>
         </Link>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden p-1 text-zinc-400 hover:text-white cursor-pointer"
+          className="lg:hidden p-1 text-white/60 hover:text-white cursor-pointer"
           aria-label="Close sidebar"
         >
           <X className="h-5 w-5" />
@@ -72,8 +67,8 @@ export default function AdminLayout() {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white font-semibold shadow-[0_2px_12px_rgba(245,166,35,0.25)]'
-                    : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                    ? 'bg-orange-500 text-black font-semibold'
+                    : 'text-white/70 hover:bg-white/5 hover:text-white'
                 }`
               }
             >
@@ -84,26 +79,26 @@ export default function AdminLayout() {
         })}
       </nav>
 
-      <div className="p-3 border-t border-white/10 space-y-2">
+      <div className="p-3 border-t border-white/15 space-y-2">
         <Link
           to="/"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs text-zinc-300 hover:bg-white/5 hover:text-white transition-colors"
+          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs text-white/80 hover:bg-white/5 hover:text-white transition-colors"
         >
           <span>View Public Site</span>
-          <ExternalLink className="h-3.5 w-3.5 text-[#f5a623]" />
+          <ExternalLink className="h-3.5 w-3.5 text-orange-500" />
         </Link>
 
-        <div className="px-3 py-2 border-t border-white/10">
+        <div className="px-3 py-2 border-t border-white/15">
           <p className="text-xs font-medium text-white truncate">{admin?.name}</p>
-          <p className="text-[11px] text-zinc-400 truncate">{admin?.email}</p>
+          <p className="text-[11px] text-white/55 truncate">{admin?.email}</p>
         </div>
 
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-white/5 hover:text-white transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/70 hover:bg-white/5 hover:text-orange-400 transition-colors cursor-pointer"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           <span>Logout</span>
@@ -113,9 +108,9 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-black text-[#f0eff4] flex">
+    <div className="min-h-screen bg-black text-white flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-white/10 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-white/15 sticky top-0 h-screen">
         {renderSidebarContent()}
       </aside>
 
@@ -123,10 +118,10 @@ export default function AdminLayout() {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/75"
+            className="fixed inset-0 bg-black/80"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] h-full z-10 border-r border-white/10">
+          <aside className="relative w-64 max-w-[80vw] h-full z-10 border-r border-white/15">
             {renderSidebarContent()}
           </aside>
         </div>
@@ -134,7 +129,7 @@ export default function AdminLayout() {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="lg:hidden h-14 bg-[#0c0c0e] border-b border-white/10 px-4 flex items-center justify-between sticky top-0 z-30">
+        <header className="lg:hidden h-14 bg-black border-b border-white/15 px-4 flex items-center justify-between sticky top-0 z-30">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}

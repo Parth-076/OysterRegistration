@@ -160,8 +160,73 @@ const buildRegistrationsCsv = (event, registrations) => {
   return [headerRow, ...rows].join('\r\n');
 };
 
+const formatRecruitmentStage = (stage) => {
+  const map = {
+    registered: 'Registered',
+    aptitude: 'Aptitude',
+    interview: 'Interview',
+    selected: 'Selected',
+    rejected: 'Rejected',
+  };
+  return map[stage] || String(stage || '');
+};
+
+const formatRecruitmentDecision = (decision) => {
+  if (decision === 'selected') return 'Selected';
+  if (decision === 'rejected') return 'Rejected';
+  return 'In Progress';
+};
+
+const buildRecruitmentCsv = (candidates) => {
+  const headers = [
+    'Candidate Name',
+    'PRN',
+    'Registration ID',
+    'Email',
+    'Phone',
+    'Department',
+    'Academic Year',
+    'Registered At',
+    'Current Stage',
+    'Aptitude Score',
+    'Aptitude Result',
+    'Interview Panel',
+    'Interview Score',
+    'Interview Feedback',
+    'Final Status',
+    'Fallout Stage',
+  ];
+
+  const headerRow = headers.map(escapeCsvCell).join(',');
+  const rows = candidates.map((c) =>
+    [
+      c.studentName || '',
+      c.prn || '',
+      c.registrationCode || String(c._id),
+      c.email || '',
+      c.phone || '',
+      c.department || '',
+      c.academicYear || '',
+      c.registeredAt ? new Date(c.registeredAt).toISOString() : '',
+      formatRecruitmentStage(c.currentStage),
+      c.aptitudeScore !== null && c.aptitudeScore !== undefined ? c.aptitudeScore : '',
+      c.aptitudeResult ? String(c.aptitudeResult).toUpperCase() : 'PENDING',
+      c.panelName || '',
+      c.interviewScore !== null && c.interviewScore !== undefined ? c.interviewScore : '',
+      c.interviewFeedback || '',
+      formatRecruitmentDecision(c.finalDecision),
+      c.rejectionStage ? formatRecruitmentStage(c.rejectionStage) : '—',
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  return `\uFEFF${[headerRow, ...rows].join('\r\n')}`;
+};
+
 module.exports = {
   buildRegistrationsCsv,
   buildAttendanceStageCsv,
   buildCompleteAttendanceReportCsv,
+  buildRecruitmentCsv,
 };

@@ -78,20 +78,20 @@ export default function AdminRegistrationsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">All Registrations</h1>
-        <p className="text-sm text-zinc-400 mt-1">
+        <p className="text-sm text-white/60 mt-1">
           Centralized view of student submissions across every club event.
         </p>
       </div>
 
-      <div className="bg-[#141417] border border-white/10 rounded-xl p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div className="bg-black border border-white/15 rounded-xl p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by student name, email, or registration ID..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-white/20 bg-black text-white placeholder:text-white/35 rounded-lg focus:outline-none focus:border-orange-500"
           />
         </div>
 
@@ -99,7 +99,7 @@ export default function AdminRegistrationsPage() {
           <select
             value={eventFilter}
             onChange={(e) => setEventFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623] max-w-[240px]"
+            className="px-3 py-2 text-sm border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500 max-w-[240px]"
           >
             <option value="">All Events</option>
             {events.map((evt) => (
@@ -112,7 +112,7 @@ export default function AdminRegistrationsPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
+            className="px-3 py-2 text-sm border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
           >
             <option value="">All Statuses</option>
             <option value="confirmed">Confirmed</option>
@@ -125,7 +125,7 @@ export default function AdminRegistrationsPage() {
 
       {error && <ErrorBanner message={error} onRetry={loadRegistrations} />}
 
-      <div className="bg-[#141417] border border-white/10 rounded-xl overflow-hidden">
+      <div className="bg-black border border-white/15 rounded-xl overflow-hidden">
         {loading ? (
           <LoadingState label="Loading registrations..." />
         ) : registrations.length === 0 ? (
@@ -140,7 +140,7 @@ export default function AdminRegistrationsPage() {
           <div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#1c1c21] border-b border-white/10 text-xs uppercase text-zinc-400">
+                <thead className="bg-white/[0.04] border-b border-white/15 text-xs uppercase text-white/60">
                   <tr>
                     <th className="px-5 py-3.5 font-medium">Registration ID</th>
                     <th className="px-5 py-3.5 font-medium">Student</th>
@@ -155,26 +155,26 @@ export default function AdminRegistrationsPage() {
                     <tr
                       key={reg._id}
                       onClick={() => handleOpenDetails(reg)}
-                      className="hover:bg-white/[0.03] cursor-pointer"
+                      className="hover:bg-white/[0.04] cursor-pointer"
                     >
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#f5a623]">
+                      <td className="px-5 py-3.5 font-mono text-xs text-orange-400">
                         {reg.registrationCode}
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="block font-medium text-white">{reg.studentName}</span>
-                        <span className="block text-xs text-zinc-400">{reg.email || '—'}</span>
+                        <span className="block text-xs text-white/55">{reg.email || '—'}</span>
                       </td>
                       <td className="px-5 py-3.5">
                         {reg.eventId ? (
                           <Link
                             to={`/admin/events/${reg.eventId._id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="font-medium text-white hover:text-[#f5a623] transition-colors"
+                            className="font-medium text-white hover:text-orange-400 transition-colors"
                           >
                             {reg.eventId.title}
                           </Link>
                         ) : (
-                          <span className="text-zinc-500">Deleted Event</span>
+                          <span className="text-white/40">Deleted Event</span>
                         )}
                       </td>
                       <td className="px-5 py-3.5">
@@ -184,7 +184,7 @@ export default function AdminRegistrationsPage() {
                           {reg.registrationStatus}
                         </Badge>
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-zinc-400">
+                      <td className="px-5 py-3.5 text-xs text-white/60">
                         {formatDateTime(reg.registeredAt)}
                       </td>
                       <td className="px-5 py-3.5 text-right">
@@ -194,7 +194,7 @@ export default function AdminRegistrationsPage() {
                             e.stopPropagation();
                             handleOpenDetails(reg);
                           }}
-                          className="text-xs font-semibold text-[#f5a623] hover:text-[#e91e8c] cursor-pointer"
+                          className="text-xs font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
                         >
                           View
                         </button>

@@ -4,6 +4,8 @@ const Event = require('../models/Event');
 const Registration = require('../models/Registration');
 const Attendance = require('../models/Attendance');
 const AttendanceHistory = require('../models/AttendanceHistory');
+const InterviewPanel = require('../models/InterviewPanel');
+const CandidateRecruitment = require('../models/CandidateRecruitment');
 const Admin = require('../models/Admin');
 const AppError = require('../utils/AppError');
 const generateUniqueSlug = require('../utils/generateSlug');
@@ -207,6 +209,7 @@ const createEvent = async (req, res, next) => {
       endDate,
       eventDates,
       attendanceMode,
+      workflowType,
       registrationDeadline,
       venue,
       maxParticipants,
@@ -292,6 +295,7 @@ const createEvent = async (req, res, next) => {
       eventDates: normalizedEventDates,
       totalDays,
       attendanceMode: resolvedAttendanceMode,
+      workflowType: workflowType === 'recruitment' ? 'recruitment' : 'standard',
       registrationDeadline: parsedDeadline,
       venue: String(venue).trim(),
       maxParticipants: maxParticipants !== undefined && maxParticipants !== '' ? Number(maxParticipants) : 0,
@@ -334,6 +338,7 @@ const updateEvent = async (req, res, next) => {
       endDate,
       eventDates,
       attendanceMode,
+      workflowType,
       registrationDeadline,
       venue,
       maxParticipants,
@@ -379,6 +384,12 @@ const updateEvent = async (req, res, next) => {
         return next(new AppError('attendanceMode must be one_time or daily.', 400));
       }
       event.attendanceMode = attendanceMode;
+    }
+    if (workflowType !== undefined) {
+      if (!['standard', 'recruitment'].includes(workflowType)) {
+        return next(new AppError('workflowType must be standard or recruitment.', 400));
+      }
+      event.workflowType = workflowType;
     }
     if (registrationDeadline !== undefined) {
       const d = new Date(registrationDeadline);
@@ -465,6 +476,8 @@ const deleteEvent = async (req, res, next) => {
     await Registration.deleteMany({ eventId: event._id });
     await Attendance.deleteMany({ eventId: event._id });
     await AttendanceHistory.deleteMany({ eventId: event._id });
+    await InterviewPanel.deleteMany({ eventId: event._id });
+    await CandidateRecruitment.deleteMany({ eventId: event._id });
     await event.deleteOne();
 
     res.status(200).json({

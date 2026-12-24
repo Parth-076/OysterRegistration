@@ -70,9 +70,9 @@ export default function AttendanceHistoryModal({ isOpen, onClose, eventId, stude
       ) : data ? (
         <div className="space-y-6">
           {/* Student Overview */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#1c1c21] border border-white/10 rounded-xl p-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-black border border-white/15 rounded-xl p-4 text-xs">
             <div>
-              <span className="block text-zinc-400 uppercase tracking-wider text-[10px]">
+              <span className="block text-white/60 uppercase tracking-wider text-[10px]">
                 Registration Status
               </span>
               <span className="font-semibold text-white mt-1 inline-block">
@@ -80,15 +80,15 @@ export default function AttendanceHistoryModal({ isOpen, onClose, eventId, stude
               </span>
             </div>
             <div>
-              <span className="block text-zinc-400 uppercase tracking-wider text-[10px]">
+              <span className="block text-white/60 uppercase tracking-wider text-[10px]">
                 Attendance Mode
               </span>
-              <span className="font-semibold text-[#f5a623] mt-1 inline-block uppercase">
+              <span className="font-semibold text-orange-500 mt-1 inline-block uppercase">
                 {data.attendanceMode === 'daily' ? 'Daily Attendance' : 'One-Time Attendance'}
               </span>
             </div>
             <div>
-              <span className="block text-zinc-400 uppercase tracking-wider text-[10px]">
+              <span className="block text-white/60 uppercase tracking-wider text-[10px]">
                 Department
               </span>
               <span className="font-medium text-white mt-1 inline-block">
@@ -99,29 +99,29 @@ export default function AttendanceHistoryModal({ isOpen, onClose, eventId, stude
 
           {/* Per-Day Status */}
           <div>
-            <h3 className="text-xs font-mono uppercase tracking-widest text-zinc-400 mb-3">
+            <h3 className="text-xs font-mono uppercase tracking-widest text-white/60 mb-3">
               {data.attendanceMode === 'daily' ? 'Daily Attendance Summary' : 'Event Check-In Status'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {data.daySummaries.map((d) => (
                 <div
                   key={d.day}
-                  className="border border-white/10 bg-[#1c1c21]/70 rounded-xl p-3 flex items-center justify-between gap-3"
+                  className="border border-white/15 bg-black rounded-xl p-3 flex items-center justify-between gap-3"
                 >
                   <div>
                     <span className="block text-xs font-semibold text-white">
                       {data.attendanceMode === 'daily' ? `Day ${d.day}` : 'Event Check-In'}
                       {d.date && (
-                        <span className="text-zinc-400 font-normal ml-1.5">
+                        <span className="text-white/60 font-normal ml-1.5">
                           ({formatDate(d.date)})
                         </span>
                       )}
                     </span>
-                    <span className="block text-[11px] text-zinc-400 mt-0.5">
+                    <span className="block text-[11px] text-white/60 mt-0.5">
                       {d.markedAt ? `Marked: ${formatDateTime(d.markedAt)}` : 'Not marked yet'}
                     </span>
                     {d.lastModifiedAt && d.lastModifiedAt !== d.markedAt && (
-                      <span className="block text-[10px] text-zinc-500">
+                      <span className="block text-[10px] text-white/45">
                         Modified: {formatDateTime(d.lastModifiedAt)}
                       </span>
                     )}
@@ -144,13 +144,13 @@ export default function AttendanceHistoryModal({ isOpen, onClose, eventId, stude
 
           {/* Immutable Audit Trail */}
           <div>
-            <h3 className="text-xs font-mono uppercase tracking-widest text-zinc-400 mb-3 flex items-center gap-1.5">
-              <History className="h-3.5 w-3.5 text-[#f5a623]" />
+            <h3 className="text-xs font-mono uppercase tracking-widest text-white/60 mb-3 flex items-center gap-1.5">
+              <History className="h-3.5 w-3.5 text-orange-500" />
               Audit &amp; Correction History ({data.history.length})
             </h3>
 
             {data.history.length === 0 ? (
-              <p className="text-xs text-zinc-500 italic py-4 text-center border border-dashed border-white/10 rounded-xl">
+              <p className="text-xs text-white/45 italic py-4 text-center border border-dashed border-white/15 rounded-xl">
                 No attendance actions recorded yet.
               </p>
             ) : (
@@ -158,37 +158,37 @@ export default function AttendanceHistoryModal({ isOpen, onClose, eventId, stude
                 {data.history.map((entry) => (
                   <div
                     key={entry._id}
-                    className="border border-white/10 bg-[#1c1c21]/50 rounded-xl p-3 text-xs space-y-1.5"
+                    className="border border-white/15 bg-black rounded-xl p-3 text-xs space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-white">
                         {formatActionLabel(entry.action)}
                         {data.attendanceMode === 'daily' && ` • Day ${entry.eventDay}`}
                       </span>
-                      <span className="text-[11px] text-zinc-400 inline-flex items-center gap-1">
+                      <span className="text-[11px] text-white/60 inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" />
                         {formatDateTime(entry.changedAt)}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="text-zinc-400">
+                      <span className="text-white/60">
                         {formatStatusLabel(entry.previousStatus)}
                       </span>
-                      <span className="text-zinc-500">&rarr;</span>
-                      <span className="font-semibold text-[#f5a623]">
+                      <span className="text-white/45">&rarr;</span>
+                      <span className="font-semibold text-orange-500">
                         {formatStatusLabel(entry.newStatus)}
                       </span>
                       {entry.changedByName && (
-                        <span className="text-zinc-400 inline-flex items-center gap-1 ml-auto">
-                          <UserCheck className="h-3 w-3 text-zinc-500" />
+                        <span className="text-white/60 inline-flex items-center gap-1 ml-auto">
+                          <UserCheck className="h-3 w-3 text-white/45" />
                           {entry.changedByName}
                         </span>
                       )}
                     </div>
 
                     {entry.note && (
-                      <p className="text-[11px] text-zinc-300 bg-black/40 border border-white/5 rounded-lg px-2.5 py-1.5">
+                      <p className="text-[11px] text-white/80 bg-black border border-white/5 rounded-lg px-2.5 py-1.5">
                         Note: {entry.note}
                       </p>
                     )}

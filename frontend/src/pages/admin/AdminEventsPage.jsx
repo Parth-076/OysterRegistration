@@ -10,6 +10,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { deleteEvent, fetchEvents } from '../../services/eventService';
+import { fetchEventRecruitment } from '../../services/recruitmentService';
 import { getErrorMessage } from '../../services/api';
 import { formatDate } from '../../utils/dateUtils';
 import Badge from '../../components/common/Badge';
@@ -18,6 +19,7 @@ import LoadingState from '../../components/common/LoadingState';
 import ErrorBanner from '../../components/common/ErrorBanner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import InterviewPanelsModal from '../../components/admin/InterviewPanelsModal';
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState([]);
@@ -28,6 +30,43 @@ export default function AdminEventsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Interview Panels modal state
+  const [panelsModalOpen, setPanelsModalOpen] = useState(false);
+  const [panelEventId, setPanelEventId] = useState('');
+  const [panelList, setPanelList] = useState([]);
+  const [loadingPanels, setLoadingPanels] = useState(false);
+
+  const recruitmentEvents = useMemo(
+    () => events.filter((e) => e.workflowType === 'recruitment'),
+    [events]
+  );
+
+  const loadPanelsForEvent = async (targetEventId) => {
+    if (!targetEventId) return;
+    setLoadingPanels(true);
+    try {
+      const res = await fetchEventRecruitment(targetEventId);
+      setPanelList(res.panels || []);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Unable to load interview panels.'));
+    } finally {
+      setLoadingPanels(false);
+    }
+  };
+
+  const handleOpenPanels = async () => {
+    if (recruitmentEvents.length === 0) {
+      setError('Create a Recruitment Process event first to configure interview panels.');
+      return;
+    }
+    const targetId = panelEventId && recruitmentEvents.some((e) => e._id === panelEventId)
+      ? panelEventId
+      : recruitmentEvents[0]._id;
+    setPanelEventId(targetId);
+    setPanelsModalOpen(true);
+    await loadPanelsForEvent(targetId);
+  };
 
   const loadEvents = async () => {
     setLoading(true);
@@ -80,33 +119,40 @@ export default function AdminEventsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Events Management</h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-white/60 mt-1">
             Create events, design custom registration forms, and manage participants.
           </p>
         </div>
 
-        <Link
-          to="/admin/events/new"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-[0_2px_14px_rgba(245,166,35,0.25)]"
-          style={{
-            background: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Create Event
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="secondary"
+            onClick={handleOpenPanels}
+            loading={loadingPanels && !panelsModalOpen}
+          >
+            <Users className="h-4 w-4 text-orange-500" />
+            Interview Panels
+          </Button>
+          <Link
+            to="/admin/events/new"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-500 text-black text-sm font-semibold rounded-lg hover:bg-orange-400 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Create Event
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#141417] border border-white/10 rounded-xl p-4">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-black border border-white/15 rounded-xl p-4">
         <div className="relative flex-1 max-w-sm">
-          <Search className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by title, slug, or venue..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-white/20 bg-black text-white placeholder:text-white/35 rounded-lg focus:outline-none focus:border-orange-500"
           />
         </div>
 
@@ -118,8 +164,8 @@ export default function AdminEventsPage() {
               onClick={() => setStatusFilter(status)}
               className={`px-3 py-1.5 text-xs font-semibold uppercase rounded-lg border cursor-pointer transition-colors ${
                 statusFilter === status
-                  ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white border-transparent'
-                  : 'bg-[#1c1c21] text-zinc-400 border-white/12 hover:border-[#f5a623] hover:text-white'
+                  ? 'bg-orange-500 text-black border-orange-500'
+                  : 'bg-black text-white/70 border-white/20 hover:border-orange-500 hover:text-white'
               }`}
             >
               {status}
@@ -140,10 +186,7 @@ export default function AdminEventsPage() {
           action={
             <Link
               to="/admin/events/new"
-              className="inline-flex items-center gap-2 px-4 py-2 text-white text-xs font-semibold rounded-lg"
-              style={{
-                background: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
-              }}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500 text-black text-xs font-semibold rounded-lg hover:bg-orange-400"
             >
               <Plus className="h-3.5 w-3.5" />
               Create Event
@@ -151,10 +194,10 @@ export default function AdminEventsPage() {
           }
         />
       ) : (
-        <div className="bg-[#141417] border border-white/10 rounded-xl overflow-hidden">
+        <div className="bg-black border border-white/15 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#1c1c21] border-b border-white/10 text-xs uppercase text-zinc-400">
+              <thead className="bg-white/[0.04] border-b border-white/15 text-xs uppercase text-white/60">
                 <tr>
                   <th className="px-5 py-3.5 font-medium">Event</th>
                   <th className="px-5 py-3.5 font-medium">Date</th>
@@ -166,10 +209,10 @@ export default function AdminEventsPage() {
               </thead>
               <tbody className="divide-y divide-white/10">
                 {filteredEvents.map((event) => (
-                  <tr key={event._id} className="hover:bg-white/[0.03]">
+                  <tr key={event._id} className="hover:bg-white/[0.04]">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="h-11 w-16 rounded-lg border border-white/10 bg-black overflow-hidden shrink-0">
+                        <div className="h-11 w-16 rounded-lg border border-white/15 bg-black overflow-hidden shrink-0">
                           {event.banner ? (
                             <img
                               src={event.banner}
@@ -177,7 +220,7 @@ export default function AdminEventsPage() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-zinc-500">
+                            <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-white/40">
                               IMG
                             </div>
                           )}
@@ -185,11 +228,11 @@ export default function AdminEventsPage() {
                         <div className="min-w-0">
                           <Link
                             to={`/admin/events/${event._id}`}
-                            className="font-semibold text-white hover:text-[#f5a623] block truncate max-w-xs transition-colors"
+                            className="font-semibold text-white hover:text-orange-400 block truncate max-w-xs transition-colors"
                           >
                             {event.title}
                           </Link>
-                          <div className="flex items-center gap-2 mt-0.5 text-xs text-zinc-400">
+                          <div className="flex items-center gap-2 mt-0.5 text-xs text-white/55">
                             <span className="truncate max-w-[200px]">{event.venue}</span>
                             {!event.isPublished && <Badge variant="dashed">Draft</Badge>}
                             {event.isFeatured && <Badge variant="subtle">Hero</Badge>}
@@ -197,7 +240,7 @@ export default function AdminEventsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-xs text-zinc-300 whitespace-nowrap">
+                    <td className="px-5 py-4 text-xs text-white/80 whitespace-nowrap">
                       {formatDate(event.eventDate)}
                     </td>
                     <td className="px-5 py-4">
@@ -205,7 +248,7 @@ export default function AdminEventsPage() {
                         <Badge variant={event.registrationStatus === 'open' ? 'solid' : 'outline'}>
                           {event.registrationStatus}
                         </Badge>
-                        <span className="text-[11px] uppercase text-zinc-400">
+                        <span className="text-[11px] uppercase text-white/55">
                           {event.eventStatus}
                         </span>
                       </div>
@@ -214,14 +257,14 @@ export default function AdminEventsPage() {
                       {event.registrationCount || 0}
                       {event.maxParticipants > 0 ? ` / ${event.maxParticipants}` : ' (Unlimited)'}
                     </td>
-                    <td className="px-5 py-4 font-mono text-xs text-zinc-300">
+                    <td className="px-5 py-4 font-mono text-xs text-white/75">
                       {event.formFields?.length || 0} fields
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           to={`/admin/events/${event._id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-white/15 rounded-lg hover:border-[#f5a623] text-white bg-[#1c1c21]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-white/20 rounded-lg hover:border-orange-500 hover:text-orange-400 text-white bg-black"
                           title="Manage students & attendance"
                         >
                           <Users className="h-3.5 w-3.5" />
@@ -229,7 +272,7 @@ export default function AdminEventsPage() {
                         </Link>
                         <Link
                           to={`/admin/events/${event._id}/edit`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-white/15 rounded-lg hover:border-[#f5a623] text-white bg-[#1c1c21]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-white/20 rounded-lg hover:border-orange-500 hover:text-orange-400 text-white bg-black"
                           title="Edit event & form builder"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -240,7 +283,7 @@ export default function AdminEventsPage() {
                             to={`/events/${event.slug}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="p-1.5 border border-white/15 rounded-lg hover:border-[#f5a623] text-zinc-400 hover:text-white bg-[#1c1c21]"
+                            className="p-1.5 border border-white/20 rounded-lg hover:border-orange-500 text-white/60 hover:text-orange-400 bg-black"
                             title="Open public page"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -249,7 +292,7 @@ export default function AdminEventsPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(event)}
-                          className="p-1.5 border border-white/15 rounded-lg hover:border-rose-400 text-zinc-400 hover:text-rose-300 bg-[#1c1c21] cursor-pointer"
+                          className="p-1.5 border border-white/20 rounded-lg hover:border-rose-500 text-white/60 hover:text-rose-400 bg-black cursor-pointer"
                           title="Delete event"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -273,6 +316,21 @@ export default function AdminEventsPage() {
         confirmLabel="Delete Event"
         loading={deleting}
       />
+
+      {panelEventId && (
+        <InterviewPanelsModal
+          isOpen={panelsModalOpen}
+          onClose={() => setPanelsModalOpen(false)}
+          eventId={panelEventId}
+          panels={panelList}
+          recruitmentEvents={recruitmentEvents}
+          onChangeEvent={async (newEventId) => {
+            setPanelEventId(newEventId);
+            await loadPanelsForEvent(newEventId);
+          }}
+          onChanged={() => loadPanelsForEvent(panelEventId)}
+        />
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ const registrationRoutes = require('./routes/registrationRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
+const recruitmentRoutes = require('./routes/recruitmentRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -53,6 +54,7 @@ app.use('/api/registrations', registrationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/recruitment', recruitmentRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

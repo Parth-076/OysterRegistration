@@ -89,6 +89,7 @@ export default function AdminEventEditorPage() {
     bannerPublicId: '',
     eventDate: '',
     eventDates: [''],
+    workflowType: 'standard',
     attendanceMode: 'one_time',
     registrationDeadline: '',
     venue: '',
@@ -122,6 +123,7 @@ export default function AdminEventEditorPage() {
           bannerPublicId: evt.bannerPublicId || '',
           eventDate: loadedDates[0] || toDateTimeLocalValue(evt.eventDate),
           eventDates: loadedDates,
+          workflowType: evt.workflowType || 'standard',
           attendanceMode: evt.attendanceMode || 'one_time',
           registrationDeadline: toDateTimeLocalValue(evt.registrationDeadline),
           venue: evt.venue || '',
@@ -228,7 +230,7 @@ export default function AdminEventEditorPage() {
         <div>
           <Link
             to="/admin/events"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-[#f5a623] mb-2"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-orange-500 mb-2"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Events
@@ -268,7 +270,7 @@ export default function AdminEventEditorPage() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="border-b border-white/10 flex items-center gap-2 overflow-x-auto">
+      <div className="border-b border-white/15 flex items-center gap-2 overflow-x-auto">
         {[
           { key: 'details', label: '1. Event Details', icon: FileText },
           {
@@ -287,11 +289,11 @@ export default function AdminEventEditorPage() {
               onClick={() => setActiveTab(tab.key)}
               className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'border-[#f5a623] text-white'
-                  : 'border-transparent text-zinc-400 hover:text-white'
+                  ? 'border-orange-500 text-white'
+                  : 'border-transparent text-white/60 hover:text-white'
               }`}
             >
-              <Icon className={`h-4 w-4 ${active ? 'text-[#f5a623]' : ''}`} />
+              <Icon className={`h-4 w-4 ${active ? 'text-orange-500' : ''}`} />
               {tab.label}
             </button>
           );
@@ -300,11 +302,11 @@ export default function AdminEventEditorPage() {
 
       {/* TAB 1: EVENT DETAILS */}
       {activeTab === 'details' && (
-        <div className="bg-[#141417] border border-white/10 rounded-xl p-6 space-y-6">
+        <div className="bg-black border border-white/15 rounded-xl p-6 space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                   Event Name *
                 </label>
                 <input
@@ -312,12 +314,12 @@ export default function AdminEventEditorPage() {
                   value={formState.title}
                   onChange={(e) => setFormState((p) => ({ ...p, title: e.target.value }))}
                   placeholder="e.g. Annual Systems & AI Hackathon 2026"
-                  className="w-full px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+                  className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white placeholder:text-white/45 rounded-lg focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                   Event Description *
                 </label>
                 <textarea
@@ -325,19 +327,19 @@ export default function AdminEventEditorPage() {
                   value={formState.description}
                   onChange={(e) => setFormState((p) => ({ ...p, description: e.target.value }))}
                   placeholder="Describe the event agenda, eligibility, rules, and outcomes..."
-                  className="w-full px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+                  className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white placeholder:text-white/45 rounded-lg focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               {/* Dynamic Event Dates + Registration Deadline */}
               <div className="space-y-4">
-                <div className="border border-white/10 rounded-xl bg-[#1c1c21]/50 p-4 space-y-3">
+                <div className="border border-white/15 rounded-xl bg-black p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300">
+                      <label className="block text-xs font-semibold uppercase tracking-wide text-white/80">
                         Event Dates *
                       </label>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-white/60">
                         Add one date for a single-day event, or add any custom dates (e.g. two weekends = 4 days).
                       </p>
                     </div>
@@ -360,7 +362,7 @@ export default function AdminEventEditorPage() {
                           };
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#f5a623]/40 bg-[#f5a623]/10 text-[#f5a623] hover:bg-[#f5a623]/20 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-orange-500/40 bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add Event Day
@@ -370,7 +372,7 @@ export default function AdminEventEditorPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {formState.eventDates.map((dateVal, idx) => (
                       <div key={idx} className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-zinc-400 w-12 shrink-0">
+                        <span className="text-xs font-mono text-white/60 w-12 shrink-0">
                           Day {idx + 1}
                         </span>
                         <input
@@ -388,7 +390,7 @@ export default function AdminEventEditorPage() {
                               };
                             });
                           }}
-                          className="flex-1 px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
+                          className="flex-1 px-3 py-2 text-sm border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
                         />
                         {formState.eventDates.length > 1 && (
                           <button
@@ -403,7 +405,7 @@ export default function AdminEventEditorPage() {
                                 };
                               })
                             }
-                            className="p-2 border border-white/12 rounded-lg text-zinc-400 hover:text-rose-300 hover:border-rose-400 cursor-pointer"
+                            className="p-2 border border-white/20 rounded-lg text-white/60 hover:text-rose-300 hover:border-rose-400 cursor-pointer"
                             title="Remove day"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -415,7 +417,7 @@ export default function AdminEventEditorPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                     Registration Deadline *
                   </label>
                   <input
@@ -424,19 +426,84 @@ export default function AdminEventEditorPage() {
                     onChange={(e) =>
                       setFormState((p) => ({ ...p, registrationDeadline: e.target.value }))
                     }
-                    className="w-full sm:max-w-sm px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
+                    className="w-full sm:max-w-sm px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
                   />
                 </div>
               </div>
 
-              {/* Attendance Configuration */}
-              <div className="border border-white/10 rounded-xl bg-[#1c1c21]/70 p-4 space-y-3">
+              {/* Event Workflow Selection */}
+              <div className="border border-white/15 rounded-xl bg-black p-4 space-y-3">
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-white">
+                    Event Workflow
+                  </h3>
+                  <p className="text-[11px] text-white/60 mt-0.5">
+                    Choose whether this event uses standard attendance or the multi-stage recruitment pipeline.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      formState.workflowType === 'standard'
+                        ? 'border-orange-500 bg-orange-500/10'
+                        : 'border-white/15 bg-black hover:border-white/30'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="workflowType"
+                      value="standard"
+                      checked={formState.workflowType === 'standard'}
+                      onChange={() => setFormState((p) => ({ ...p, workflowType: 'standard' }))}
+                      className="accent-orange-500 mt-0.5"
+                    />
+                    <div>
+                      <span className="block text-xs font-semibold text-white">
+                        Standard Event
+                      </span>
+                      <span className="block text-[11px] text-white/60 mt-0.5">
+                        One-time or daily attendance tracking &amp; check-ins.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      formState.workflowType === 'recruitment'
+                        ? 'border-orange-500 bg-orange-500/10'
+                        : 'border-white/15 bg-black hover:border-white/30'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="workflowType"
+                      value="recruitment"
+                      checked={formState.workflowType === 'recruitment'}
+                      onChange={() => setFormState((p) => ({ ...p, workflowType: 'recruitment' }))}
+                      className="accent-orange-500 mt-0.5"
+                    />
+                    <div>
+                      <span className="block text-xs font-semibold text-white">
+                        Standard Recruitment Process
+                      </span>
+                      <span className="block text-[11px] text-white/60 mt-0.5">
+                        Aptitude screening, interview panels, selection &amp; fallout tracking.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* Attendance Configuration (Standard Events) */}
+              {formState.workflowType === 'standard' && (
+              <div className="border border-white/15 rounded-xl bg-black p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-white">
                       Attendance Configuration
                     </h3>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                    <p className="text-[11px] text-white/60 mt-0.5">
                       {computedDays > 1
                         ? `Multi-day event detected (${computedDays} days). Choose how organizers mark attendance.`
                         : 'Single-day event uses One-Time Attendance by default.'}
@@ -451,8 +518,8 @@ export default function AdminEventEditorPage() {
                   <label
                     className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                       (computedDays <= 1 ? 'one_time' : formState.attendanceMode) === 'one_time'
-                        ? 'border-[#f5a623] bg-[#f5a623]/10'
-                        : 'border-white/10 bg-black/40 hover:border-white/25'
+                        ? 'border-orange-500 bg-orange-500/10'
+                        : 'border-white/15 bg-black hover:border-white/25'
                     }`}
                   >
                     <input
@@ -461,13 +528,13 @@ export default function AdminEventEditorPage() {
                       value="one_time"
                       checked={(computedDays <= 1 ? 'one_time' : formState.attendanceMode) === 'one_time'}
                       onChange={() => setFormState((p) => ({ ...p, attendanceMode: 'one_time' }))}
-                      className="accent-[#f5a623] mt-0.5"
+                      className="accent-orange-500 mt-0.5"
                     />
                     <div>
                       <span className="block text-xs font-semibold text-white">
                         One-Time Attendance
                       </span>
-                      <span className="block text-[11px] text-zinc-400 mt-0.5">
+                      <span className="block text-[11px] text-white/60 mt-0.5">
                         Student checks in once; valid for the entire event.
                       </span>
                     </div>
@@ -476,10 +543,10 @@ export default function AdminEventEditorPage() {
                   <label
                     className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
                       computedDays <= 1
-                        ? 'border-white/5 bg-black/20 opacity-50 cursor-not-allowed'
+                        ? 'border-white/5 bg-black opacity-50 cursor-not-allowed'
                         : formState.attendanceMode === 'daily'
-                          ? 'border-[#f5a623] bg-[#f5a623]/10 cursor-pointer'
-                          : 'border-white/10 bg-black/40 hover:border-white/25 cursor-pointer'
+                          ? 'border-orange-500 bg-orange-500/10 cursor-pointer'
+                          : 'border-white/15 bg-black hover:border-white/25 cursor-pointer'
                     }`}
                   >
                     <input
@@ -489,23 +556,24 @@ export default function AdminEventEditorPage() {
                       disabled={computedDays <= 1}
                       checked={computedDays > 1 && formState.attendanceMode === 'daily'}
                       onChange={() => setFormState((p) => ({ ...p, attendanceMode: 'daily' }))}
-                      className="accent-[#f5a623] mt-0.5"
+                      className="accent-orange-500 mt-0.5"
                     />
                     <div>
                       <span className="block text-xs font-semibold text-white">
                         Daily Attendance
                       </span>
-                      <span className="block text-[11px] text-zinc-400 mt-0.5">
+                      <span className="block text-[11px] text-white/60 mt-0.5">
                         Separate check-in &amp; history for each event day.
                       </span>
                     </div>
                   </label>
                 </div>
               </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                     Venue *
                   </label>
                   <input
@@ -513,12 +581,12 @@ export default function AdminEventEditorPage() {
                     value={formState.venue}
                     onChange={(e) => setFormState((p) => ({ ...p, venue: e.target.value }))}
                     placeholder="e.g. Main Engineering Auditorium"
-                    className="w-full px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+                    className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white placeholder:text-white/45 rounded-lg focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                     Maximum Participants (0 = Unlimited)
                   </label>
                   <input
@@ -528,7 +596,7 @@ export default function AdminEventEditorPage() {
                     onChange={(e) =>
                       setFormState((p) => ({ ...p, maxParticipants: e.target.value }))
                     }
-                    className="w-full px-3.5 py-2.5 text-sm border border-white/12 bg-[#1c1c21] text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
+                    className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
                   />
                 </div>
               </div>
@@ -536,11 +604,11 @@ export default function AdminEventEditorPage() {
 
             <div className="lg:col-span-4 space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                   Event Banner Image
                 </label>
 
-                <div className="aspect-[16/9] border border-white/10 rounded-xl bg-black overflow-hidden mb-3 flex items-center justify-center">
+                <div className="aspect-[16/9] border border-white/15 rounded-xl bg-black overflow-hidden mb-3 flex items-center justify-center">
                   {formState.banner ? (
                     <img
                       src={formState.banner}
@@ -548,12 +616,12 @@ export default function AdminEventEditorPage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-xs text-zinc-500">No banner image</span>
+                    <span className="text-xs text-white/45">No banner image</span>
                   )}
                 </div>
 
-                <label className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623] cursor-pointer mb-2">
-                  <Upload className="h-3.5 w-3.5 text-[#f5a623]" />
+                <label className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium border border-white/15 rounded-lg bg-black text-white hover:border-orange-500 cursor-pointer mb-2">
+                  <Upload className="h-3.5 w-3.5 text-orange-500" />
                   {uploadingBanner ? 'Uploading to Cloudinary...' : 'Upload Banner Image'}
                   <input
                     type="file"
@@ -569,13 +637,13 @@ export default function AdminEventEditorPage() {
                   value={formState.banner}
                   onChange={(e) => setFormState((p) => ({ ...p, banner: e.target.value }))}
                   placeholder="Or paste image URL..."
-                  className="w-full px-3 py-2 text-xs border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+                  className="w-full px-3 py-2 text-xs border border-white/20 bg-black text-white placeholder:text-white/45 rounded-lg focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                     Registration
                   </label>
                   <select
@@ -583,7 +651,7 @@ export default function AdminEventEditorPage() {
                     onChange={(e) =>
                       setFormState((p) => ({ ...p, registrationStatus: e.target.value }))
                     }
-                    className="w-full px-3 py-2 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
+                    className="w-full px-3 py-2 text-sm border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
                   >
                     <option value="open">Open</option>
                     <option value="closed">Closed</option>
@@ -591,7 +659,7 @@ export default function AdminEventEditorPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                     Event Status
                   </label>
                   <select
@@ -599,7 +667,7 @@ export default function AdminEventEditorPage() {
                     onChange={(e) =>
                       setFormState((p) => ({ ...p, eventStatus: e.target.value }))
                     }
-                    className="w-full px-3 py-2 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
+                    className="w-full px-3 py-2 text-sm border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
                   >
                     <option value="upcoming">Upcoming</option>
                     <option value="completed">Completed</option>
@@ -608,10 +676,10 @@ export default function AdminEventEditorPage() {
                 </div>
               </div>
 
-              <label className="flex items-center justify-between px-3.5 py-2.5 border border-white/10 rounded-xl bg-[#1c1c21] cursor-pointer">
+              <label className="flex items-center justify-between px-3.5 py-2.5 border border-white/15 rounded-xl bg-black cursor-pointer">
                 <div>
                   <span className="block text-xs font-semibold text-white">Feature in Hero</span>
-                  <span className="block text-[11px] text-zinc-400">
+                  <span className="block text-[11px] text-white/60">
                     Highlight on public homepage banner
                   </span>
                 </div>
@@ -621,13 +689,13 @@ export default function AdminEventEditorPage() {
                   onChange={(e) =>
                     setFormState((p) => ({ ...p, isFeatured: e.target.checked }))
                   }
-                  className="accent-[#f5a623] h-4 w-4"
+                  className="accent-orange-500 h-4 w-4"
                 />
               </label>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10 flex justify-end">
+          <div className="pt-4 border-t border-white/15 flex justify-end">
             <Button variant="secondary" onClick={() => setActiveTab('builder')}>
               Next: Configure Registration Form &rarr;
             </Button>
@@ -648,12 +716,12 @@ export default function AdminEventEditorPage() {
       {/* TAB 3: PREVIEW BEFORE PUBLISHING */}
       {activeTab === 'preview' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 bg-[#141417] border border-white/10 rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#1c1c21] border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+          <div className="lg:col-span-5 bg-black border border-white/15 rounded-xl overflow-hidden">
+            <div className="px-4 py-2.5 bg-black border-b border-white/15 text-[11px] font-mono uppercase tracking-wider text-white/60">
               Event Card &amp; Details Preview
             </div>
             {formState.banner && (
-              <div className="aspect-[16/9] bg-black border-b border-white/10">
+              <div className="aspect-[16/9] bg-black border-b border-white/15">
                 <img
                   src={formState.banner}
                   alt={formState.title || 'Preview'}
@@ -671,20 +739,20 @@ export default function AdminEventEditorPage() {
               <h2 className="text-xl font-bold text-white">
                 {formState.title || 'Untitled Event'}
               </h2>
-              <p className="text-sm text-zinc-400 whitespace-pre-line">
+              <p className="text-sm text-white/60 whitespace-pre-line">
                 {formState.description || 'Event description will appear here.'}
               </p>
-              <div className="pt-3 border-t border-white/10 space-y-2 text-xs text-zinc-300">
+              <div className="pt-3 border-t border-white/15 space-y-2 text-xs text-white/80">
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-[#f5a623]" />
+                  <Calendar className="h-3.5 w-3.5 text-orange-500" />
                   <span>{formatDateTime(formState.eventDate)}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#e91e8c]" />
+                  <MapPin className="h-3.5 w-3.5 text-orange-400" />
                   <span>{formState.venue || 'Venue TBD'}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-[#f5a623]" />
+                  <Users className="h-3.5 w-3.5 text-orange-500" />
                   <span>
                     {Number(formState.maxParticipants) > 0
                       ? `${formState.maxParticipants} max participants`
@@ -695,9 +763,9 @@ export default function AdminEventEditorPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-[#141417] border border-white/10 rounded-xl overflow-hidden">
-            <div className="px-6 py-3 bg-[#1c1c21] border-b border-white/10 flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+          <div className="lg:col-span-7 bg-black border border-white/15 rounded-xl overflow-hidden">
+            <div className="px-6 py-3 bg-black border-b border-white/15 flex items-center justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-white/60">
                 Live Student Registration Form Preview
               </span>
               <Badge variant="subtle">{formFields.length} Fields</Badge>

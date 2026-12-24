@@ -43,37 +43,24 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-[#f0eff4] relative overflow-hidden flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(245, 166, 35, 0.08) 0%, rgba(233, 30, 140, 0.04) 45%, transparent 80%)',
-        }}
-      />
+    <div className="min-h-screen bg-black text-white relative overflow-hidden flex flex-col justify-center py-12 px-4 sm:px-6">
       <div className="relative z-10 sm:mx-auto sm:w-full sm:max-w-md">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-[#f5a623] mb-8 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-orange-400 mb-8 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Public Website
         </Link>
 
-        <div className="bg-[#141417]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl">
+        <div className="bg-black border border-white/20 rounded-xl p-8">
           <div className="flex items-center gap-3 mb-6">
-            <div
-              className="h-10 w-10 text-white rounded-xl flex items-center justify-center shrink-0 shadow-[0_4px_14px_rgba(245,166,35,0.3)]"
-              style={{
-                background: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
-              }}
-            >
+            <div className="h-10 w-10 bg-orange-500 text-black rounded-lg flex items-center justify-center shrink-0">
               <Lock className="h-4 w-4" />
             </div>
             <div>
               <h1 className="text-lg font-bold text-white">Administrator Sign In</h1>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-white/60">
                 Restricted access for Oyster Kode Club coordinators
               </p>
             </div>
@@ -87,7 +74,7 @@ export default function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="admin-email" className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+              <label htmlFor="admin-email" className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                 Email Address
               </label>
               <input
@@ -97,13 +84,13 @@ export default function AdminLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@club.edu"
-                className="w-full px-3.5 py-2.5 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#f5a623]"
+                className="w-full px-3.5 py-2.5 text-sm border border-white/20 rounded-lg bg-black text-white placeholder:text-white/35 focus:outline-none focus:border-orange-500"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="block text-xs font-semibold uppercase tracking-wide text-zinc-300 mb-1.5">
+              <label htmlFor="admin-password" className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
                 Password
               </label>
               <input
@@ -113,7 +100,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full px-3.5 py-2.5 text-sm border border-white/12 rounded-lg bg-[#1c1c21] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#f5a623]"
+                className="w-full px-3.5 py-2.5 text-sm border border-white/20 rounded-lg bg-black text-white placeholder:text-white/35 focus:outline-none focus:border-orange-500"
                 required
               />
             </div>
@@ -123,7 +110,7 @@ export default function AdminLoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 pt-5 border-t border-white/10 text-xs text-zinc-400 leading-relaxed">
+          <p className="mt-6 pt-5 border-t border-white/15 text-xs text-white/55 leading-relaxed">
             Admin accounts are provisioned via secure CLI seeding (`npm run seed:admin`). Public
             account registration is disabled.
           </p>

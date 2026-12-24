@@ -7,7 +7,7 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
   const end = Math.min(page * limit, total);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-white/10 text-xs text-zinc-400">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-white/15 text-xs text-white/60">
       <span>
         Showing <strong className="text-white">{start}</strong>–<strong className="text-white">{end}</strong> of{' '}
         <strong className="text-white">{total}</strong> entries
@@ -17,7 +17,7 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="px-2.5 py-1.5 border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1.5 border border-white/20 rounded-lg bg-black text-white hover:border-orange-500 hover:text-orange-400 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           Prev
@@ -29,7 +29,7 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="px-2.5 py-1.5 border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1.5 border border-white/20 rounded-lg bg-black text-white hover:border-orange-500 hover:text-orange-400 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
         >
           Next
           <ChevronRight className="h-3.5 w-3.5" />

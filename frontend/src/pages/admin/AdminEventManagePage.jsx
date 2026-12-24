@@ -42,13 +42,14 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Modal from '../../components/common/Modal';
 import RegistrationDetailModal from '../../components/admin/RegistrationDetailModal';
 import AttendanceHistoryModal from '../../components/admin/AttendanceHistoryModal';
+import RecruitmentDashboard from '../../components/admin/RecruitmentDashboard';
 
 const STAGES = [
   {
     key: 'registered',
     title: 'Registered',
     subtitle: 'All active registered students',
-    activeClass: 'border-[#f5a623] bg-[#f5a623]/12',
+    activeClass: 'border-orange-500 bg-orange-500/12',
     countClass: 'text-white',
   },
   {
@@ -345,13 +346,17 @@ export default function AdminEventManagePage() {
   if (error && !data) {
     return (
       <div className="space-y-4">
-        <Link to="/admin/events" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-[#f5a623]">
+        <Link to="/admin/events" className="inline-flex items-center gap-1.5 text-xs text-white/60 hover:text-orange-500">
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Events
         </Link>
         <ErrorBanner message={error} onRetry={loadData} />
       </div>
     );
+  }
+
+  if (eventInfo?.workflowType === 'recruitment') {
+    return <RecruitmentDashboard eventId={id} />;
   }
 
   return (
@@ -363,13 +368,13 @@ export default function AdminEventManagePage() {
           className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 backdrop-blur-md ${
             toast.type === 'error'
               ? 'bg-rose-950/90 border-rose-500/40 text-rose-200'
-              : 'bg-[#141417]/95 border-[#f5a623]/40 text-white'
+              : 'bg-black border-orange-500/40 text-white'
           }`}
         >
           {toast.type === 'error' ? (
             <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
           ) : (
-            <CheckCircle2 className="h-4 w-4 text-[#f5a623] shrink-0" />
+            <CheckCircle2 className="h-4 w-4 text-orange-500 shrink-0" />
           )}
           <span>{toast.message}</span>
         </div>
@@ -380,7 +385,7 @@ export default function AdminEventManagePage() {
         <div>
           <Link
             to="/admin/events"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-[#f5a623] mb-2"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-orange-500 mb-2"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             All Events
@@ -398,13 +403,13 @@ export default function AdminEventManagePage() {
                 : 'One-Time Attendance'}
             </Badge>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-5 text-xs text-zinc-400">
+          <div className="mt-2 flex flex-wrap items-center gap-5 text-xs text-white/60">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-[#f5a623]" />
+              <Calendar className="h-3.5 w-3.5 text-orange-500" />
               {formatDateTime(eventInfo?.eventDate)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-[#e91e8c]" />
+              <MapPin className="h-3.5 w-3.5 text-orange-400" />
               {eventInfo?.venue}
             </span>
           </div>
@@ -433,14 +438,14 @@ export default function AdminEventManagePage() {
             to={`/events/${eventInfo?.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-white/15 rounded-lg bg-black text-white hover:border-orange-500"
           >
             Public Page
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
           <Link
             to={`/admin/events/${eventInfo?._id}/edit`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-white/15 rounded-lg bg-[#1c1c21] text-white hover:border-[#f5a623]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-white/15 rounded-lg bg-black text-white hover:border-orange-500"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Edit Event &amp; Form
@@ -452,7 +457,7 @@ export default function AdminEventManagePage() {
 
       {/* Compact Control Bar: Days, Close/Reopen, Exports, & Stats */}
       {eventInfo && summary && (
-        <div className="bg-[#141417] border border-white/10 rounded-xl p-4 space-y-3">
+        <div className="bg-black border border-white/15 rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {isDaily ? (
@@ -463,8 +468,8 @@ export default function AdminEventManagePage() {
                     onClick={() => setSelectedDay(d.day)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                       d.day === selectedDay
-                        ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white border-transparent'
-                        : 'bg-[#1c1c21] text-zinc-300 border-white/10 hover:border-[#f5a623]'
+                        ? 'bg-orange-500 text-black border-orange-500'
+                        : 'bg-black text-white/80 border-white/15 hover:border-orange-500'
                     }`}
                   >
                     <span>Day {d.day}</span>
@@ -475,7 +480,7 @@ export default function AdminEventManagePage() {
                   </button>
                 ))
               ) : (
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-white/60">
                   {isMultiDay
                     ? `${eventInfo.totalDays}-day event • Single check-in valid for all days`
                     : 'Single-day event • One-time check-in'}
@@ -524,14 +529,14 @@ export default function AdminEventManagePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-white/10 text-xs text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-white/15 text-xs text-white/60">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span>
                 Not Marked: <strong className="text-white font-mono">{summary.notMarked}</strong>
               </span>
               <span>
                 Attendance %:{' '}
-                <strong className="text-[#f5a623] font-mono">{summary.attendancePercentage}%</strong>
+                <strong className="text-orange-500 font-mono">{summary.attendancePercentage}%</strong>
               </span>
               {isMultiDay && (
                 <>
@@ -585,7 +590,7 @@ export default function AdminEventManagePage() {
               className={`text-left rounded-xl border p-4 transition-all cursor-pointer ${
                 isActive
                   ? `${stage.activeClass} shadow-lg`
-                  : 'border-white/10 bg-[#141417] hover:border-white/25'
+                  : 'border-white/15 bg-black hover:border-white/25'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -594,22 +599,22 @@ export default function AdminEventManagePage() {
                   {count}
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400 mt-1">{stage.subtitle}</p>
+              <p className="text-[11px] text-white/60 mt-1">{stage.subtitle}</p>
             </button>
           );
         })}
       </div>
 
       {/* Search, Filters & Stage CSV Export */}
-      <div className="bg-[#141417] border border-white/10 rounded-xl p-3.5 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+      <div className="bg-black border border-white/15 rounded-xl p-3.5 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-white/60 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${activeStageMeta.title} by name, PRN, or email...`}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-white/20 bg-black text-white placeholder:text-white/45 rounded-lg focus:outline-none focus:border-orange-500"
           />
         </div>
 
@@ -618,7 +623,7 @@ export default function AdminEventManagePage() {
             <select
               value={attendanceFilter}
               onChange={(e) => setAttendanceFilter(e.target.value)}
-              className="px-3 py-2 text-xs border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
+              className="px-3 py-2 text-xs border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
             >
               <option value="">All Attendance Statuses</option>
               <option value="present">Present</option>
@@ -630,7 +635,7 @@ export default function AdminEventManagePage() {
             <select
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="px-3 py-2 text-xs border border-white/12 rounded-lg bg-[#1c1c21] text-white focus:outline-none focus:border-[#f5a623]"
+              className="px-3 py-2 text-xs border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
             >
               <option value="">All Departments</option>
               {data.departmentOptions.map((dept) => (
@@ -654,7 +659,7 @@ export default function AdminEventManagePage() {
       </div>
 
       {/* Unified Clean Students & Attendance Table (No Registration ID column) */}
-      <div className="bg-[#141417] border border-white/10 rounded-xl overflow-hidden">
+      <div className="bg-black border border-white/15 rounded-xl overflow-hidden">
         {loading ? (
           <LoadingState label="Loading students..." />
         ) : activeList.length === 0 ? (
@@ -668,7 +673,7 @@ export default function AdminEventManagePage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#1c1c21] border-b border-white/10 text-xs uppercase text-zinc-400">
+              <thead className="bg-black border-b border-white/15 text-xs uppercase text-white/60">
                 <tr>
                   <th className="px-5 py-3.5 font-medium">
                     <button
@@ -714,18 +719,18 @@ export default function AdminEventManagePage() {
                       <td className="px-5 py-3.5 font-medium text-white">
                         {student.studentName}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#f5a623]">
+                      <td className="px-5 py-3.5 font-mono text-xs text-orange-500">
                         {student.prn || '—'}
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-zinc-300">
+                      <td className="px-5 py-3.5 text-xs text-white/80">
                         <span className="block truncate max-w-[200px]">
                           {student.email || '—'}
                         </span>
-                        <span className="block text-zinc-400">
+                        <span className="block text-white/60">
                           {student.phone || '—'}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-zinc-400 whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-xs text-white/60 whitespace-nowrap">
                         {formatDateTime(student.registeredAt)}
                       </td>
                       <td
@@ -749,14 +754,14 @@ export default function AdminEventManagePage() {
                             >
                               <Badge
                                 variant={statusInfo.variant}
-                                className="hover:ring-2 hover:ring-[#f5a623]/50"
+                                className="hover:ring-2 hover:ring-orange-500/50"
                               >
                                 {isBusy ? 'Saving...' : statusInfo.label}
                               </Badge>
                             </button>
                           )}
                           {student.markedAt && (
-                            <span className="text-[10px] text-zinc-400 whitespace-nowrap">
+                            <span className="text-[10px] text-white/60 whitespace-nowrap">
                               {formatDateTime(student.markedAt)}
                             </span>
                           )}
@@ -769,7 +774,7 @@ export default function AdminEventManagePage() {
                         <button
                           type="button"
                           onClick={() => handleOpenDetails(student)}
-                          className="text-xs font-semibold text-[#f5a623] hover:text-[#e91e8c] cursor-pointer"
+                          className="text-xs font-semibold text-orange-500 hover:text-orange-400 cursor-pointer"
                         >
                           Details
                         </button>
@@ -826,8 +831,8 @@ export default function AdminEventManagePage() {
                 key={st}
                 className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer text-sm font-medium ${
                   correctionStatus === st
-                    ? 'border-[#f5a623] bg-[#f5a623]/10 text-white'
-                    : 'border-white/10 bg-[#1c1c21] text-zinc-300'
+                    ? 'border-orange-500 bg-orange-500/10 text-white'
+                    : 'border-white/15 bg-black text-white/80'
                 }`}
               >
                 <input
@@ -836,7 +841,7 @@ export default function AdminEventManagePage() {
                   value={st}
                   checked={correctionStatus === st}
                   onChange={() => setCorrectionStatus(st)}
-                  className="accent-[#f5a623]"
+                  className="accent-orange-500"
                 />
                 <span className="capitalize">{st}</span>
               </label>
@@ -848,7 +853,7 @@ export default function AdminEventManagePage() {
             value={correctionNote}
             onChange={(e) => setCorrectionNote(e.target.value)}
             placeholder="Optional reason (saved in attendance history)..."
-            className="w-full px-3 py-2 text-sm border border-white/12 bg-[#1c1c21] text-white placeholder:text-zinc-500 rounded-lg focus:outline-none focus:border-[#f5a623]"
+            className="w-full px-3 py-2 text-sm border border-white/20 bg-black text-white placeholder:text-white/45 rounded-lg focus:outline-none focus:border-orange-500"
           />
 
           <div className="flex justify-end gap-2">
