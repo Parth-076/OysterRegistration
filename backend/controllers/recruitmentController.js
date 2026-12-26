@@ -815,11 +815,12 @@ const bulkRecruitmentAction = async (req, res, next) => {
     const event = await findEventByIdOrSlug(req.params.eventId);
     if (!event) return next(new AppError('Event not found.', 404));
 
-    const { registrationIds, action } = req.body;
+    const { registrationIds, action, panelId } = req.body;
     const allowedActions = [
       'move_to_aptitude',
       'aptitude_pass',
       'aptitude_fail',
+      'assign_panel',
       'interview_selected',
       'interview_rejected',
     ];
@@ -828,6 +829,17 @@ const bulkRecruitmentAction = async (req, res, next) => {
     }
     if (!allowedActions.includes(action)) {
       return next(new AppError('Invalid bulk action.', 400));
+    }
+
+    let targetPanel = null;
+    if (action === 'assign_panel') {
+      if (!mongoose.Types.ObjectId.isValid(panelId)) {
+        return next(new AppError('Please select a valid interview panel.', 400));
+      }
+      targetPanel = await InterviewPanel.findOne({ _id: panelId, eventId: event._id }).lean();
+      if (!targetPanel) {
+        return next(new AppError('Interview panel not found for this event.', 404));
+      }
     }
 
     const now = new Date();
@@ -878,6 +890,26 @@ const bulkRecruitmentAction = async (req, res, next) => {
             aptitudeResult: rec.aptitudeResult,
             finalDecision: rec.finalDecision,
             rejectionStage: rec.rejectionStage,
+            changedAt: now,
+            changedBy: req.admin?._id || null,
+            changedByName: adminName,
+          });
+        } else if (action === 'assign_panel') {
+          if (rec.currentStage !== 'interview' || rec.aptitudeResult !== 'pass') {
+            skippedCount += 1;
+            continue;
+          }
+          rec.panelId = targetPanel._id;
+          if (targetPanel.scheduledAt) {
+            rec.interviewDate = targetPanel.scheduledAt;
+          }
+          rec.history.push({
+            previousStage: prevStage,
+            newStage: 'interview',
+            action: 'assign_panel',
+            panelId: targetPanel._id,
+            panelName: targetPanel.name,
+            finalDecision: rec.finalDecision,
             changedAt: now,
             changedBy: req.admin?._id || null,
             changedByName: adminName,
@@ -1031,6 +1063,7 @@ const loginPanelPortal = async (req, res, next) => {
           _id: panel._id,
           name: panel.name,
           slug: panel.slug,
+          requiresPassword: Boolean(panel.password),
           interviewers: (panel.interviewers || []).map((i) => ({ name: i.name })),
         },
         event: event || null,
@@ -1044,7 +1077,7 @@ const loginPanelPortal = async (req, res, next) => {
 const getPanelPortalCandidates = async (req, res, next) => {
   try {
     const slug = normalizePanelSlug(req.params.slug);
-    const panel = await InterviewPanel.findOne({ slug }).lean();
+    const panel = await InterviewPanel.findOne({ slug }).select('+password').lean();
     if (!panel) return next(new AppError('Interview panel not found.', 404));
 
     const event = await Event.findById(panel.eventId);
@@ -1062,6 +1095,7 @@ const getPanelPortalCandidates = async (req, res, next) => {
           _id: panel._id,
           name: panel.name,
           slug: panel.slug,
+          requiresPassword: Boolean(panel.password),
           interviewers: (panel.interviewers || []).map((i) => ({ name: i.name })),
           evaluationCriteria: panel.evaluationCriteria || [],
         },
@@ -1224,6 +1258,49 @@ const undoRecruitmentStage = async (req, res, next) => {
   }
 };
 
+const switchPanelPortalProfile = async (req, res, next) => {
+  try {
+    const slug = normalizePanelSlug(req.params.slug);
+    const cleanMemberName = String(req.body?.memberName || '').trim();
+    if (!cleanMemberName) {
+      return next(new AppError('Please select or enter a member name.', 400));
+    }
+
+    const panel = await InterviewPanel.findOne({ slug }).lean();
+    if (!panel) {
+      return next(new AppError('Interview panel not found.', 404));
+    }
+
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      return next(new AppError('Server JWT configuration missing.', 500));
+    }
+
+    const token = jwt.sign(
+      {
+        type: 'panel_member',
+        panelId: String(panel._id),
+        slug: panel.slug,
+        eventId: String(panel.eventId),
+        memberName: cleanMemberName,
+      },
+      secret,
+      { expiresIn: '24h' }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: `Switched profile to ${cleanMemberName}.`,
+      data: {
+        token,
+        memberName: cleanMemberName,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getEventRecruitment,
   moveToAptitude,
@@ -1240,6 +1317,7 @@ module.exports = {
   protectPanelPortal,
   getPanelPortalInfo,
   loginPanelPortal,
+  switchPanelPortalProfile,
   getPanelPortalCandidates,
   submitPanelPortalFeedback,
 };

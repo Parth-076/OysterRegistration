@@ -169,6 +169,58 @@ const getEventBySlugOrId = async (req, res, next) => {
   }
 };
 
+const normalizeWhatsappConfig = (raw) => {
+  if (!raw) return { enabled: false, inviteLink: '' };
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  const enabled = parsed.enabled === true || parsed.enabled === 'true';
+  const inviteLink = String(parsed.inviteLink || '').trim();
+  if (enabled) {
+    const valid = /^https:\/\/(chat\.whatsapp\.com\/[A-Za-z0-9]+|wa\.me\/.+)/i.test(inviteLink);
+    if (!valid) {
+      throw new AppError(
+        'Please provide a valid WhatsApp group invite link (e.g. https://chat.whatsapp.com/...).',
+        400
+      );
+    }
+  }
+  return { enabled, inviteLink };
+};
+
+const normalizePricingCategories = (raw, isPaidBool) => {
+  if (!isPaidBool) return [];
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new AppError('Please add at least one pricing category for a paid event.', 400);
+  }
+  return parsed.map((cat, idx) => {
+    const name = String(cat?.name || '').trim();
+    if (!name) {
+      throw new AppError(`Pricing category #${idx + 1} must have a category name.`, 400);
+    }
+    const entryType = ['solo', 'duo', 'team'].includes(cat?.entryType) ? cat.entryType : 'solo';
+    const minTeamSize =
+      entryType === 'team' ? Math.max(1, Number(cat?.minTeamSize) || 2) : entryType === 'duo' ? 2 : 1;
+    const maxTeamSize =
+      entryType === 'team'
+        ? Math.max(minTeamSize, Number(cat?.maxTeamSize) || minTeamSize)
+        : entryType === 'duo'
+          ? 2
+          : 1;
+    const fee = Number(cat?.fee);
+    if (!Number.isFinite(fee) || fee < 0) {
+      throw new AppError(`Pricing category "${name}" must have a valid non-negative fee.`, 400);
+    }
+    return {
+      categoryId: String(cat?.categoryId || `cat_${idx + 1}`).trim(),
+      entryType,
+      name,
+      minTeamSize,
+      maxTeamSize,
+      fee,
+    };
+  });
+};
+
 const parseEventDatesArray = (input) => {
   if (!input) return [];
   const raw = typeof input === 'string' ? JSON.parse(input) : input;
@@ -218,7 +270,19 @@ const createEvent = async (req, res, next) => {
       isPublished,
       isFeatured,
       formFields,
+      whatsappConfig,
+      isPaid,
+      pricingCategories,
+      registrationClosedMessage,
     } = req.body;
+
+    const normalizedWhatsapp = normalizeWhatsappConfig(whatsappConfig);
+    const isPaidBool = isPaid === true || isPaid === 'true';
+    const normalizedPricing = normalizePricingCategories(pricingCategories, isPaidBool);
+    const closedMsg =
+      registrationClosedMessage !== undefined && String(registrationClosedMessage).trim()
+        ? String(registrationClosedMessage).trim()
+        : 'Registrations for this event are currently closed.';
 
     const normalizedEventDates = parseEventDatesArray(eventDates);
 
@@ -303,6 +367,10 @@ const createEvent = async (req, res, next) => {
       eventStatus: eventStatus || 'upcoming',
       isPublished: isPublished === undefined ? true : isPublished === true || isPublished === 'true',
       isFeatured: featuredBool,
+      whatsappConfig: normalizedWhatsapp,
+      isPaid: isPaidBool,
+      pricingCategories: normalizedPricing,
+      registrationClosedMessage: closedMsg,
       formFields: normalizedFields,
     });
 
@@ -347,6 +415,10 @@ const updateEvent = async (req, res, next) => {
       isPublished,
       isFeatured,
       formFields,
+      whatsappConfig,
+      isPaid,
+      pricingCategories,
+      registrationClosedMessage,
       regenerateSlug,
     } = req.body;
 
@@ -434,6 +506,24 @@ const updateEvent = async (req, res, next) => {
 
     if (formFields !== undefined) {
       event.formFields = normalizeFormFields(formFields);
+    }
+    if (whatsappConfig !== undefined) {
+      event.whatsappConfig = normalizeWhatsappConfig(whatsappConfig);
+    }
+    if (isPaid !== undefined) {
+      const isPaidBool = isPaid === true || isPaid === 'true';
+      event.isPaid = isPaidBool;
+      event.pricingCategories = normalizePricingCategories(
+        pricingCategories !== undefined ? pricingCategories : event.pricingCategories,
+        isPaidBool
+      );
+    } else if (pricingCategories !== undefined && event.isPaid) {
+      event.pricingCategories = normalizePricingCategories(pricingCategories, true);
+    }
+    if (registrationClosedMessage !== undefined) {
+      event.registrationClosedMessage =
+        String(registrationClosedMessage || '').trim() ||
+        'Registrations for this event are currently closed.';
     }
 
     await event.save();

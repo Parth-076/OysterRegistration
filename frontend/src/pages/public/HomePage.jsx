@@ -164,7 +164,7 @@ export default function HomePage() {
               />
             </div>
 
-            <div className="inline-flex border border-white/15 rounded-lg overflow-hidden bg-[#141417]">
+            <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto border border-white/15 rounded-lg overflow-hidden bg-[#141417]">
               {[
                 { key: 'upcoming', label: 'Upcoming' },
                 { key: 'all', label: 'All' },
@@ -174,7 +174,7 @@ export default function HomePage() {
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors ${
+                  className={`px-3.5 py-2 text-xs font-semibold text-center cursor-pointer transition-colors ${
                     statusFilter === tab.key
                       ? 'bg-gradient-to-r from-[#f5a623] via-[#f0603a] to-[#e91e8c] text-white'
                       : 'text-zinc-400 hover:text-white hover:bg-white/5'

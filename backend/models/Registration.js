@@ -84,6 +84,35 @@ const registrationSchema = new mongoose.Schema(
       enum: ['confirmed', 'pending', 'waitlisted', 'cancelled'],
       default: 'confirmed',
     },
+    isPaidRegistration: {
+      type: Boolean,
+      default: false,
+    },
+    pricingCategoryId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    pricingCategoryName: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    entryType: {
+      type: String,
+      enum: ['', 'solo', 'duo', 'team'],
+      default: '',
+    },
+    teamSize: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    feeAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     registeredAt: {
       type: Date,
       default: Date.now,

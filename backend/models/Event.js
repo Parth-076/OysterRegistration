@@ -182,6 +182,36 @@ const eventSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    whatsappConfig: {
+      enabled: { type: Boolean, default: false },
+      inviteLink: { type: String, default: '', trim: true },
+    },
+    isPaid: {
+      type: Boolean,
+      default: false,
+    },
+    pricingCategories: {
+      type: [
+        new mongoose.Schema(
+          {
+            categoryId: { type: String, required: true, trim: true },
+            entryType: { type: String, enum: ['solo', 'duo', 'team'], default: 'solo' },
+            name: { type: String, required: true, trim: true, maxlength: 100 },
+            minTeamSize: { type: Number, default: 1, min: 1 },
+            maxTeamSize: { type: Number, default: 1, min: 1 },
+            fee: { type: Number, default: 0, min: 0 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    registrationClosedMessage: {
+      type: String,
+      default: 'Registrations for this event are currently closed.',
+      trim: true,
+      maxlength: 500,
+    },
     formFields: {
       type: [formFieldSchema],
       default: [],

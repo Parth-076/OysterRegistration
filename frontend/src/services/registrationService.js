@@ -1,8 +1,19 @@
 import api from './api';
 
-export const submitEventRegistration = async (eventIdOrSlug, answers, filesMap = {}) => {
+export const submitEventRegistration = async (
+  eventIdOrSlug,
+  answers,
+  filesMap = {},
+  extraFields = {}
+) => {
   const formData = new FormData();
   formData.append('answers', JSON.stringify(answers));
+
+  Object.entries(extraFields).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && val !== '') {
+      formData.append(key, String(val));
+    }
+  });
 
   Object.entries(filesMap).forEach(([fieldId, file]) => {
     if (file instanceof File) {

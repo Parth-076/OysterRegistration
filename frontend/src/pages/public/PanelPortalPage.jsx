@@ -21,6 +21,7 @@ import {
   fetchPanelPortalCandidates,
   fetchPanelPortalInfo,
   loginPanelPortal,
+  switchPanelPortalProfile,
   submitPanelPortalFeedback,
 } from '../../services/recruitmentService';
 import { getErrorMessage } from '../../services/api';
@@ -103,7 +104,7 @@ export default function PanelPortalPage() {
       setWorkspaceError('');
       try {
         const res = await fetchPanelPortalCandidates(slug, activeToken);
-        setPanelInfo(res.panel);
+        setPanelInfo((prev) => ({ ...(prev || {}), ...res.panel }));
         setEventInfo(res.event);
         setCandidates(res.candidates || []);
       } catch (err) {
@@ -167,6 +168,21 @@ export default function PanelPortalPage() {
     setToken('');
     setMemberName('');
     setCandidates([]);
+    loadInfo();
+  };
+
+  const handleSwitchProfile = async (nextMemberName) => {
+    if (!nextMemberName || nextMemberName === memberName) return;
+    try {
+      const res = await switchPanelPortalProfile(slug, { memberName: nextMemberName }, token);
+      sessionStorage.setItem(tokenKey, res.token);
+      sessionStorage.setItem(memberKey, res.memberName);
+      setToken(res.token);
+      setMemberName(res.memberName);
+      showToast(`Switched profile to ${res.memberName}.`);
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to switch profile.'), 'error');
+    }
   };
 
   const openEvaluationModal = (candidate) => {
@@ -426,7 +442,7 @@ export default function PanelPortalPage() {
             </Button>
             <Button size="sm" variant="ghost" onClick={handleLogout}>
               <LogOut className="h-3.5 w-3.5" />
-              Switch Profile
+              Logout
             </Button>
           </div>
         </div>

@@ -101,6 +101,7 @@ export default function RecruitmentDashboard({ eventId }) {
   // Bulk selection
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkPanelId, setBulkPanelId] = useState('');
 
   // Action & modal states
   const [togglingReg, setTogglingReg] = useState(false);
@@ -290,16 +291,20 @@ export default function RecruitmentDashboard({ eventId }) {
     }
   };
 
-  const handleBulkAction = async (action) => {
+  const handleBulkAction = async (action, extraPayload = {}) => {
     if (selectedIds.length === 0) return;
     setBulkBusy(true);
     try {
       const res = await bulkRecruitmentAction(eventId, {
         registrationIds: selectedIds,
         action,
+        ...extraPayload,
       });
       showToast(res.message);
       setSelectedIds([]);
+      if (action === 'assign_panel') {
+        setBulkPanelId('');
+      }
       await loadData(true);
     } catch (err) {
       showToast(getErrorMessage(err, 'Bulk action failed.'), 'error');
@@ -849,14 +854,43 @@ export default function RecruitmentDashboard({ eventId }) {
                 Shortlist to Interview
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="primary"
-              loading={bulkBusy}
-              onClick={() => handleBulkAction('interview_selected')}
-            >
-              Promote to Selected
-            </Button>
+            {selectedStage === 'interview' && panels.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={bulkPanelId}
+                  onChange={(e) => setBulkPanelId(e.target.value)}
+                  disabled={bulkBusy}
+                  aria-label="Select panel for bulk assignment"
+                  className="px-2.5 py-1.5 text-xs border border-white/20 rounded-lg bg-black text-white focus:outline-none focus:border-orange-500"
+                >
+                  <option value="">Select panel...</option>
+                  {panels.map((p) => (
+                    <option key={p._id} value={p._id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={bulkBusy}
+                  disabled={!bulkPanelId}
+                  onClick={() => handleBulkAction('assign_panel', { panelId: bulkPanelId })}
+                >
+                  Assign Panel
+                </Button>
+              </div>
+            )}
+            {selectedStage !== 'aptitude' && (
+              <Button
+                size="sm"
+                variant="primary"
+                loading={bulkBusy}
+                onClick={() => handleBulkAction('interview_selected')}
+              >
+                Promote to Selected
+              </Button>
+            )}
             <Button
               size="sm"
               variant="danger"
@@ -1114,17 +1148,6 @@ export default function RecruitmentDashboard({ eventId }) {
 
                       <td className="px-4 py-3.5 text-right">
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          {selectedStage === 'registered' && c.currentStage === 'registered' && (
-                            <Button
-                              size="sm"
-                              variant="primary"
-                              loading={isBusy}
-                              onClick={() => handleMoveToAptitude(c)}
-                            >
-                              Move to Aptitude
-                            </Button>
-                          )}
-
                           {selectedStage === 'aptitude' &&
                             (c.currentStage === 'aptitude' ? (
                               <>
@@ -1276,10 +1299,10 @@ export default function RecruitmentDashboard({ eventId }) {
               </h3>
               {!feedbackCandidate.memberFeedbacks?.length ? (
                 <p className="text-xs text-white/50 border border-dashed border-white/15 rounded-xl p-4 text-center">
-                  No panel member feedback recorded yet. Add one below.
+                  No panel member feedback recorded yet.
                 </p>
               ) : (
-                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                   {feedbackCandidate.memberFeedbacks.map((mf, idx) => (
                     <div
                       key={mf._id || idx}
@@ -1325,81 +1348,6 @@ export default function RecruitmentDashboard({ eventId }) {
                 </div>
               )}
             </div>
-
-            {/* Add Member Feedback Form */}
-            <form
-              onSubmit={handleAddMemberFeedback}
-              className="border border-white/15 rounded-xl p-4 space-y-3 bg-black"
-            >
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
-                Add Panel Member Feedback
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  value={mfName}
-                  onChange={(e) => setMfName(e.target.value)}
-                  placeholder="Member Name *"
-                  required
-                  className="px-3 py-2 text-xs border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
-                />
-                <input
-                  type="text"
-                  value={mfRole}
-                  onChange={(e) => setMfRole(e.target.value)}
-                  placeholder="Role (optional)"
-                  className="px-3 py-2 text-xs border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
-                />
-                <input
-                  type="number"
-                  value={mfScore}
-                  onChange={(e) => setMfScore(e.target.value)}
-                  placeholder="Score (e.g. 85)"
-                  className="px-3 py-2 text-xs border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { key: 'select', label: 'Select' },
-                  { key: 'neutral', label: 'Neutral' },
-                  { key: 'reject', label: 'Reject' },
-                ].map((opt) => (
-                  <label
-                    key={opt.key}
-                    className={`flex items-center justify-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-medium ${
-                      mfVerdict === opt.key
-                        ? 'border-orange-500 bg-orange-500/10 text-white'
-                        : 'border-white/15 bg-black text-white/70'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="mfVerdict"
-                      value={opt.key}
-                      checked={mfVerdict === opt.key}
-                      onChange={() => setMfVerdict(opt.key)}
-                      className="accent-orange-500"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
-              </div>
-
-              <textarea
-                rows={2}
-                value={mfFeedback}
-                onChange={(e) => setMfFeedback(e.target.value)}
-                placeholder="Detailed feedback..."
-                className="w-full px-3 py-2 text-xs border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
-              />
-
-              <div className="flex justify-end">
-                <Button type="submit" size="sm" loading={savingMf}>
-                  Save Member Feedback
-                </Button>
-              </div>
-            </form>
           </div>
         )}
       </Modal>

@@ -52,7 +52,12 @@ const registerForEvent = async (req, res, next) => {
     }
 
     if (event.registrationStatus !== 'open') {
-      return next(new AppError('Registration for this event is currently closed.', 400));
+      return next(
+        new AppError(
+          event.registrationClosedMessage || 'Registration for this event is currently closed.',
+          400
+        )
+      );
     }
 
     if (new Date() > new Date(event.registrationDeadline)) {
@@ -118,6 +123,46 @@ const registerForEvent = async (req, res, next) => {
       type: f.type,
     }));
 
+    let isPaidRegistration = false;
+    let pricingCategoryId = '';
+    let pricingCategoryName = '';
+    let entryType = '';
+    let teamSize = 1;
+    let feeAmount = 0;
+
+    if (event.isPaid && Array.isArray(event.pricingCategories) && event.pricingCategories.length > 0) {
+      const requestedCatId = String(req.body?.pricingCategoryId || '').trim();
+      const matchedCat = event.pricingCategories.find(
+        (c) => c.categoryId === requestedCatId
+      );
+      if (!matchedCat) {
+        return next(new AppError('Please select a valid registration pricing category.', 400));
+      }
+      isPaidRegistration = true;
+      pricingCategoryId = matchedCat.categoryId;
+      pricingCategoryName = matchedCat.name;
+      entryType = matchedCat.entryType;
+      feeAmount = Number(matchedCat.fee) || 0;
+      if (matchedCat.entryType === 'duo') {
+        teamSize = 2;
+      } else if (matchedCat.entryType === 'team') {
+        const requestedSize = Number(req.body?.teamSize) || matchedCat.minTeamSize;
+        if (
+          !Number.isFinite(requestedSize) ||
+          requestedSize < matchedCat.minTeamSize ||
+          requestedSize > matchedCat.maxTeamSize
+        ) {
+          return next(
+            new AppError(
+              `Team size for "${matchedCat.name}" must be between ${matchedCat.minTeamSize} and ${matchedCat.maxTeamSize}.`,
+              400
+            )
+          );
+        }
+        teamSize = requestedSize;
+      }
+    }
+
     const registration = await Registration.create({
       eventId: event._id,
       studentName,
@@ -126,6 +171,12 @@ const registerForEvent = async (req, res, next) => {
       fieldSnapshots,
       uploadedFiles,
       registrationStatus: 'confirmed',
+      isPaidRegistration,
+      pricingCategoryId,
+      pricingCategoryName,
+      entryType,
+      teamSize,
+      feeAmount,
     });
 
     res.status(201).json({
@@ -139,6 +190,11 @@ const registerForEvent = async (req, res, next) => {
           email: registration.email,
           registrationStatus: registration.registrationStatus,
           registeredAt: registration.registeredAt,
+          isPaidRegistration: registration.isPaidRegistration,
+          pricingCategoryName: registration.pricingCategoryName,
+          entryType: registration.entryType,
+          teamSize: registration.teamSize,
+          feeAmount: registration.feeAmount,
           answers: registration.answers,
           uploadedFiles: registration.uploadedFiles,
           event: {
@@ -147,6 +203,10 @@ const registerForEvent = async (req, res, next) => {
             slug: event.slug,
             eventDate: event.eventDate,
             venue: event.venue,
+            whatsappConfig:
+              event.whatsappConfig?.enabled && event.whatsappConfig?.inviteLink
+                ? { enabled: true, inviteLink: event.whatsappConfig.inviteLink }
+                : { enabled: false, inviteLink: '' },
           },
         },
       },

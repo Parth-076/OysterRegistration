@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, CheckCircle2, MapPin, AlertTriangle, RotateCw } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle2, MapPin, AlertTriangle, RotateCw, MessageCircle, Users } from 'lucide-react';
 import { fetchEventBySlugOrId } from '../../services/eventService';
 import { submitEventRegistration } from '../../services/registrationService';
 import { getErrorMessage } from '../../services/api';
@@ -67,6 +67,8 @@ export default function EventRegisterPage() {
   const [submitError, setSubmitError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [confirmation, setConfirmation] = useState(null);
+  const [selectedCatId, setSelectedCatId] = useState('');
+  const [teamSize, setTeamSize] = useState(2);
 
   const loadEvent = async () => {
     setLoading(true);
@@ -74,6 +76,13 @@ export default function EventRegisterPage() {
     try {
       const data = await fetchEventBySlugOrId(slug);
       setEvent(data);
+      if (data?.isPaid && Array.isArray(data.pricingCategories) && data.pricingCategories.length > 0) {
+        const first = data.pricingCategories[0];
+        setSelectedCatId(first.categoryId);
+        setTeamSize(
+          first.entryType === 'team' ? first.minTeamSize || 2 : first.entryType === 'duo' ? 2 : 1
+        );
+      }
     } catch (err) {
       setLoadError(getErrorMessage(err, 'Unable to load registration form.'));
     } finally {
@@ -85,13 +94,30 @@ export default function EventRegisterPage() {
     loadEvent();
   }, [slug]);
 
+  const selectedCategory =
+    event?.isPaid && Array.isArray(event.pricingCategories)
+      ? event.pricingCategories.find((c) => c.categoryId === selectedCatId) ||
+        event.pricingCategories[0] ||
+        null
+      : null;
+
   const handleRegistrationSubmit = async (answers, filesMap) => {
     setSubmitting(true);
     setSubmitError('');
     setFieldErrors({});
 
     try {
-      const reg = await submitEventRegistration(event._id, answers, filesMap);
+      const extra = {};
+      if (event?.isPaid && selectedCategory) {
+        extra.pricingCategoryId = selectedCategory.categoryId;
+        extra.teamSize =
+          selectedCategory.entryType === 'team'
+            ? teamSize
+            : selectedCategory.entryType === 'duo'
+              ? 2
+              : 1;
+      }
+      const reg = await submitEventRegistration(event._id, answers, filesMap, extra);
       setConfirmation(reg);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -160,49 +186,77 @@ export default function EventRegisterPage() {
             recorded. Save your registration reference ID below.
           </p>
 
-          <div className="bg-[#1c1c21] border border-white/10 rounded-xl p-5 space-y-3 text-sm">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-              <span className="text-zinc-400">Registration ID</span>
-              <span className="font-mono font-bold text-[#f5a623]">
+          <div className="bg-[#1c1c21] border border-white/10 rounded-xl p-4 sm:p-5 space-y-3 text-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5">
+              <span className="text-xs sm:text-sm text-zinc-400">Registration ID</span>
+              <span className="font-mono font-bold text-[#f5a623] break-all">
                 {confirmation.registrationCode}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Participant</span>
-              <span className="font-medium text-white">{confirmation.studentName}</span>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+              <span className="text-xs sm:text-sm text-zinc-400">Participant</span>
+              <span className="font-medium text-white break-words">{confirmation.studentName}</span>
             </div>
             {confirmation.email && (
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Email</span>
-                <span className="font-medium text-white">{confirmation.email}</span>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+                <span className="text-xs sm:text-sm text-zinc-400">Email</span>
+                <span className="font-medium text-white break-all sm:text-right">
+                  {confirmation.email}
+                </span>
               </div>
             )}
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Status</span>
-              <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+              <span className="text-xs sm:text-sm text-zinc-400">Status</span>
+              <span className="self-start sm:self-auto px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 {confirmation.registrationStatus}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Event Date</span>
+            {confirmation.isPaidRegistration && (
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+                <span className="text-xs sm:text-sm text-zinc-400">Category &amp; Fee</span>
+                <span className="font-medium text-[#f5a623]">
+                  {confirmation.pricingCategoryName} (
+                  {confirmation.entryType === 'team'
+                    ? `Team of ${confirmation.teamSize}`
+                    : confirmation.entryType === 'duo'
+                      ? 'Duo'
+                      : 'Solo'}
+                  ) — ₹{confirmation.feeAmount}
+                </span>
+              </div>
+            )}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+              <span className="text-xs sm:text-sm text-zinc-400">Event Date</span>
               <span className="font-medium text-white">{formatDateTime(event.eventDate)}</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Venue</span>
-              <span className="font-medium text-white">{event.venue}</span>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <span className="text-xs sm:text-sm text-zinc-400">Venue</span>
+              <span className="font-medium text-white break-words">{event.venue}</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
+            {confirmation.event?.whatsappConfig?.enabled &&
+              confirmation.event?.whatsappConfig?.inviteLink && (
+                <a
+                  href={confirmation.event.whatsappConfig.inviteLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 transition-colors text-center"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Join WhatsApp Group
+                </a>
+              )}
             <Link
               to={`/events/${event.slug}`}
-              className="px-4 py-2.5 text-sm font-medium border border-white/15 bg-[#1c1c21] rounded-xl text-white hover:border-[#f5a623] transition-colors"
+              className="px-4 py-2.5 text-sm font-medium border border-white/15 bg-[#1c1c21] rounded-xl text-white hover:border-[#f5a623] transition-colors text-center"
             >
               Back to Event
             </Link>
             <Link
               to="/"
-              className="px-5 py-2.5 text-sm font-semibold rounded-xl text-white transition-opacity hover:opacity-90"
+              className="px-5 py-2.5 text-sm font-semibold rounded-xl text-white transition-opacity hover:opacity-90 text-center"
               style={{
                 background: 'linear-gradient(135deg, #f5a623 0%, #f0603a 50%, #e91e8c 100%)',
               }}
@@ -257,11 +311,97 @@ export default function EventRegisterPage() {
         <div className="p-6 sm:p-8 space-y-6">
           {!regState.open ? (
             <DarkErrorBox
-              message={`Registrations cannot be submitted right now: ${regState.reason}.`}
+              message={
+                event.registrationStatus === 'closed' && event.registrationClosedMessage
+                  ? event.registrationClosedMessage
+                  : `Registrations cannot be submitted right now: ${regState.reason}.`
+              }
             />
           ) : (
             <>
               {submitError && <DarkErrorBox message={submitError} />}
+
+              {event.isPaid && event.pricingCategories?.length > 0 && (
+                <div className="rounded-xl border border-white/15 bg-[#141417] p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        Select Registration Category &amp; Fee
+                      </h3>
+                      <p className="text-xs text-zinc-400 mt-0.5">
+                        Choose your entry type to calculate the applicable registration fee.
+                      </p>
+                    </div>
+                    {selectedCategory && (
+                      <span className="px-3 py-1 rounded-lg bg-[#f5a623]/15 border border-[#f5a623]/40 text-[#f5a623] font-mono text-sm font-bold">
+                        Total Fee: ₹{selectedCategory.fee}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {event.pricingCategories.map((cat) => {
+                      const active = selectedCategory?.categoryId === cat.categoryId;
+                      return (
+                        <button
+                          key={cat.categoryId}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCatId(cat.categoryId);
+                            setTeamSize(
+                              cat.entryType === 'team'
+                                ? cat.minTeamSize || 2
+                                : cat.entryType === 'duo'
+                                  ? 2
+                                  : 1
+                            );
+                          }}
+                          className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#f5a623] bg-[#f5a623]/10'
+                              : 'border-white/15 bg-black hover:border-white/30'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-white">{cat.name}</span>
+                            <span className="font-mono text-sm font-bold text-[#f5a623]">
+                              ₹{cat.fee}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
+                            <Users className="h-3.5 w-3.5 text-[#f5a623]" />
+                            <span>
+                              {cat.entryType === 'team'
+                                ? `Team (${cat.minTeamSize}–${cat.maxTeamSize} members)`
+                                : cat.entryType === 'duo'
+                                  ? 'Duo Entry (2 members)'
+                                  : 'Solo Entry (1 member)'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedCategory?.entryType === 'team' && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/10">
+                      <label className="text-xs font-medium text-zinc-300">
+                        Team Size ({selectedCategory.minTeamSize} to {selectedCategory.maxTeamSize}{' '}
+                        members)
+                      </label>
+                      <input
+                        type="number"
+                        min={selectedCategory.minTeamSize}
+                        max={selectedCategory.maxTeamSize}
+                        value={teamSize}
+                        onChange={(e) => setTeamSize(Number(e.target.value))}
+                        className="w-full sm:w-28 px-3 py-1.5 text-sm font-mono border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-[#f5a623]"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
               <FormRenderer
                 fields={event.formFields || []}
                 onSubmit={handleRegistrationSubmit}

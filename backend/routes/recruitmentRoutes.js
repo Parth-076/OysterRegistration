@@ -15,6 +15,7 @@ const {
   protectPanelPortal,
   getPanelPortalInfo,
   loginPanelPortal,
+  switchPanelPortalProfile,
   getPanelPortalCandidates,
   submitPanelPortalFeedback,
 } = require('../controllers/recruitmentController');
@@ -25,6 +26,7 @@ const router = express.Router();
 // Public & Panel-Token Routes (No Admin Login Required)
 router.get('/panel-portal/:slug', getPanelPortalInfo);
 router.post('/panel-portal/:slug/login', loginPanelPortal);
+router.post('/panel-portal/:slug/switch-profile', protectPanelPortal, switchPanelPortalProfile);
 router.get('/panel-portal/:slug/candidates', protectPanelPortal, getPanelPortalCandidates);
 router.post(
   '/panel-portal/:slug/candidates/:registrationId/feedback',

@@ -90,6 +90,15 @@ export const loginPanelPortal = async (slug, payload) => {
   return data.data;
 };
 
+export const switchPanelPortalProfile = async (slug, payload, token) => {
+  const { data } = await api.post(
+    `/recruitment/panel-portal/${encodeURIComponent(slug)}/switch-profile`,
+    payload,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  return data.data;
+};
+
 export const fetchPanelPortalCandidates = async (slug, token) => {
   const { data } = await api.get(`/recruitment/panel-portal/${encodeURIComponent(slug)}/candidates`, {
     headers: { Authorization: `Bearer ${token}` },

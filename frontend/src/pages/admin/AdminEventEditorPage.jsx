@@ -5,9 +5,12 @@ import {
   Calendar,
   Eye,
   FileText,
+  Lock,
   MapPin,
+  MessageCircle,
   Plus,
   Save,
+  Settings2,
   Sliders,
   Trash2,
   Upload,
@@ -75,7 +78,7 @@ export default function AdminEventEditorPage() {
   const isEditing = Boolean(id);
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState('details'); // 'details' | 'builder' | 'preview'
+  const [activeTab, setActiveTab] = useState('details'); // 'details' | 'builder' | 'registration' | 'preview'
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -98,6 +101,13 @@ export default function AdminEventEditorPage() {
     eventStatus: 'upcoming',
     isPublished: true,
     isFeatured: false,
+    whatsappConfig: {
+      enabled: false,
+      inviteLink: '',
+    },
+    isPaid: false,
+    pricingCategories: [],
+    registrationClosedMessage: 'Registrations for this event are currently closed.',
   });
 
   const computedDays = Math.max(1, formState.eventDates.length);
@@ -132,6 +142,23 @@ export default function AdminEventEditorPage() {
           eventStatus: evt.eventStatus || 'upcoming',
           isPublished: evt.isPublished !== false,
           isFeatured: Boolean(evt.isFeatured),
+          whatsappConfig: {
+            enabled: Boolean(evt.whatsappConfig?.enabled),
+            inviteLink: evt.whatsappConfig?.inviteLink || '',
+          },
+          isPaid: Boolean(evt.isPaid),
+          pricingCategories: Array.isArray(evt.pricingCategories)
+            ? evt.pricingCategories.map((c, idx) => ({
+                categoryId: c.categoryId || `cat_${idx + 1}`,
+                entryType: c.entryType === 'team' ? 'team' : 'solo',
+                name: c.name || '',
+                minTeamSize: c.minTeamSize ?? 2,
+                maxTeamSize: c.maxTeamSize ?? 4,
+                fee: c.fee ?? 0,
+              }))
+            : [],
+          registrationClosedMessage:
+            evt.registrationClosedMessage || 'Registrations for this event are currently closed.',
         });
         setFormFields(evt.formFields || []);
       } catch (err) {
@@ -178,6 +205,40 @@ export default function AdminEventEditorPage() {
       setActiveTab('details');
       setError('Please complete all required event details (title, description, at least one event date, deadline, and venue).');
       return;
+    }
+
+    if (formState.whatsappConfig?.enabled) {
+      const link = String(formState.whatsappConfig.inviteLink || '').trim();
+      const validWa = /^https:\/\/(chat\.whatsapp\.com\/[A-Za-z0-9]+|wa\.me\/.+)/i.test(link);
+      if (!validWa) {
+        setActiveTab('registration');
+        setError(
+          'Please enter a valid WhatsApp group invite link (e.g. https://chat.whatsapp.com/...) or disable the WhatsApp group option.'
+        );
+        return;
+      }
+    }
+
+    if (formState.isPaid) {
+      if (!formState.pricingCategories.length) {
+        setActiveTab('registration');
+        setError('Please add at least one pricing category for a paid event.');
+        return;
+      }
+      for (let i = 0; i < formState.pricingCategories.length; i += 1) {
+        const cat = formState.pricingCategories[i];
+        if (!String(cat.name || '').trim()) {
+          setActiveTab('registration');
+          setError(`Pricing category #${i + 1} requires a category name.`);
+          return;
+        }
+        const feeNum = Number(cat.fee);
+        if (!Number.isFinite(feeNum) || feeNum < 0) {
+          setActiveTab('registration');
+          setError(`Pricing category "${cat.name}" must have a valid fee.`);
+          return;
+        }
+      }
     }
 
     setSaving(true);
@@ -278,7 +339,12 @@ export default function AdminEventEditorPage() {
             label: `2. Dynamic Form Builder (${formFields.length})`,
             icon: Sliders,
           },
-          { key: 'preview', label: '3. Preview Before Publishing', icon: Eye },
+          {
+            key: 'registration',
+            label: '3. Registration Configuration',
+            icon: Settings2,
+          },
+          { key: 'preview', label: '4. Preview Before Publishing', icon: Eye },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;
@@ -705,15 +771,372 @@ export default function AdminEventEditorPage() {
 
       {/* TAB 2: DYNAMIC FORM BUILDER */}
       {activeTab === 'builder' && (
-        <FormBuilder
-          fields={formFields}
-          onChange={setFormFields}
-          onSaveForm={isEditing ? () => handleSave(null) : null}
-          savingForm={saving}
-        />
+        <div className="space-y-4">
+          <FormBuilder
+            fields={formFields}
+            onChange={setFormFields}
+            onSaveForm={isEditing ? () => handleSave(null) : null}
+            savingForm={saving}
+          />
+          <div className="flex justify-between pt-2">
+            <Button variant="ghost" onClick={() => setActiveTab('details')}>
+              &larr; Back: Event Details
+            </Button>
+            <Button variant="secondary" onClick={() => setActiveTab('registration')}>
+              Next: Registration Configuration &rarr;
+            </Button>
+          </div>
+        </div>
       )}
 
-      {/* TAB 3: PREVIEW BEFORE PUBLISHING */}
+      {/* TAB 3: REGISTRATION CONFIGURATION */}
+      {activeTab === 'registration' && (
+        <div className="space-y-6">
+          {/* A. WhatsApp Group Configuration */}
+          <div className="bg-black border border-white/15 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4 text-orange-500" />
+                  A. WhatsApp Group Configuration
+                </h2>
+                <p className="text-xs text-white/60 mt-0.5">
+                  Show a &ldquo;Join WhatsApp Group&rdquo; button on the confirmation screen after registration.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formState.whatsappConfig?.enabled)}
+                  onChange={(e) =>
+                    setFormState((p) => ({
+                      ...p,
+                      whatsappConfig: { ...p.whatsappConfig, enabled: e.target.checked },
+                    }))
+                  }
+                  className="accent-orange-500 h-4 w-4"
+                />
+                <span className="text-xs font-semibold text-white">
+                  {formState.whatsappConfig?.enabled ? 'Enabled' : 'Disabled'}
+                </span>
+              </label>
+            </div>
+
+            {formState.whatsappConfig?.enabled && (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
+                  WhatsApp Group Invite Link *
+                </label>
+                <input
+                  type="url"
+                  value={formState.whatsappConfig.inviteLink}
+                  onChange={(e) =>
+                    setFormState((p) => ({
+                      ...p,
+                      whatsappConfig: { ...p.whatsappConfig, inviteLink: e.target.value },
+                    }))
+                  }
+                  placeholder="https://chat.whatsapp.com/..."
+                  className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white placeholder:text-white/40 rounded-lg focus:outline-none focus:border-orange-500"
+                />
+                <p className="text-[11px] text-white/50 mt-1">
+                  Must be a valid HTTPS WhatsApp invite link (e.g. https://chat.whatsapp.com/AbCdEf123).
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* B. Dynamic Registration Fees */}
+          <div className="bg-black border border-white/15 rounded-xl p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  B. Dynamic Registration Fees
+                </h2>
+                <p className="text-xs text-white/60 mt-0.5">
+                  Configure free registration or multiple Solo / Team pricing categories.
+                </p>
+              </div>
+
+              <div className="inline-flex border border-white/20 rounded-lg overflow-hidden bg-black">
+                <button
+                  type="button"
+                  onClick={() => setFormState((p) => ({ ...p, isPaid: false }))}
+                  className={`px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                    !formState.isPaid
+                      ? 'bg-orange-500 text-black'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  No (Free Registration)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormState((p) => ({
+                      ...p,
+                      isPaid: true,
+                      pricingCategories:
+                        p.pricingCategories.length > 0
+                          ? p.pricingCategories
+                          : [
+                              {
+                                categoryId: `cat_${Date.now()}`,
+                                entryType: 'solo',
+                                name: 'Individual Entry',
+                                minTeamSize: 1,
+                                maxTeamSize: 1,
+                                fee: 100,
+                              },
+                            ],
+                    }))
+                  }
+                  className={`px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                    formState.isPaid
+                      ? 'bg-orange-500 text-black'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  Yes (Paid Event)
+                </button>
+              </div>
+            </div>
+
+            {formState.isPaid && (
+              <div className="space-y-4 pt-2 border-t border-white/15">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono uppercase tracking-wider text-white/65">
+                    Pricing Categories ({formState.pricingCategories.length})
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      setFormState((p) => ({
+                        ...p,
+                        pricingCategories: [
+                          ...p.pricingCategories,
+                          {
+                            categoryId: `cat_${Date.now()}_${p.pricingCategories.length + 1}`,
+                            entryType: 'solo',
+                            name: '',
+                            minTeamSize: 2,
+                            maxTeamSize: 4,
+                            fee: 0,
+                          },
+                        ],
+                      }))
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5 text-orange-500" />
+                    Add Pricing Category
+                  </Button>
+                </div>
+
+                {formState.pricingCategories.length === 0 ? (
+                  <p className="text-xs text-white/50 border border-dashed border-white/15 rounded-xl p-4 text-center">
+                    No pricing categories added. Click &ldquo;Add Pricing Category&rdquo; above.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {formState.pricingCategories.map((cat, idx) => (
+                      <div
+                        key={cat.categoryId || idx}
+                        className="border border-white/15 rounded-xl p-4 bg-white/[0.02] space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-mono text-orange-400 font-semibold">
+                            Category #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormState((p) => ({
+                                ...p,
+                                pricingCategories: p.pricingCategories.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            className="p-1.5 border border-white/15 rounded-lg text-white/60 hover:text-rose-400 hover:border-rose-500 cursor-pointer"
+                            title="Delete category"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                          <div className="sm:col-span-3">
+                            <label className="block text-[11px] font-medium text-white/70 mb-1">
+                              Entry Type
+                            </label>
+                            <select
+                              value={cat.entryType}
+                              onChange={(e) => {
+                                const nextType = e.target.value;
+                                setFormState((p) => ({
+                                  ...p,
+                                  pricingCategories: p.pricingCategories.map((item, i) =>
+                                    i === idx
+                                      ? {
+                                          ...item,
+                                          entryType: nextType,
+                                          minTeamSize:
+                                            nextType === 'team'
+                                              ? Math.max(2, Number(item.minTeamSize) || 2)
+                                              : nextType === 'duo'
+                                                ? 2
+                                                : 1,
+                                          maxTeamSize:
+                                            nextType === 'team'
+                                              ? Math.max(2, Number(item.maxTeamSize) || 4)
+                                              : nextType === 'duo'
+                                                ? 2
+                                                : 1,
+                                        }
+                                      : item
+                                  ),
+                                }));
+                              }}
+                              className="w-full px-3 py-2 text-xs border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
+                            >
+                              <option value="solo">Solo</option>
+                              <option value="duo">Duo</option>
+                              <option value="team">Team</option>
+                            </select>
+                          </div>
+
+                          <div className={cat.entryType === 'team' ? 'sm:col-span-4' : 'sm:col-span-6'}>
+                            <label className="block text-[11px] font-medium text-white/70 mb-1">
+                              Category Name *
+                            </label>
+                            <input
+                              type="text"
+                              value={cat.name}
+                              onChange={(e) =>
+                                setFormState((p) => ({
+                                  ...p,
+                                  pricingCategories: p.pricingCategories.map((item, i) =>
+                                    i === idx ? { ...item, name: e.target.value } : item
+                                  ),
+                                }))
+                              }
+                              placeholder={cat.entryType === 'team' ? 'e.g. Squad Pass' : 'e.g. Solo Pass'}
+                              className="w-full px-3 py-2 text-xs border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
+                            />
+                          </div>
+
+                          {cat.entryType === 'team' && (
+                            <>
+                              <div className="sm:col-span-1">
+                                <label className="block text-[11px] font-medium text-white/70 mb-1">
+                                  Min
+                                </label>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={cat.minTeamSize}
+                                  onChange={(e) =>
+                                    setFormState((p) => ({
+                                      ...p,
+                                      pricingCategories: p.pricingCategories.map((item, i) =>
+                                        i === idx ? { ...item, minTeamSize: e.target.value } : item
+                                      ),
+                                    }))
+                                  }
+                                  className="w-full px-2.5 py-2 text-xs font-mono border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
+                                />
+                              </div>
+                              <div className="sm:col-span-1">
+                                <label className="block text-[11px] font-medium text-white/70 mb-1">
+                                  Max
+                                </label>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={cat.maxTeamSize}
+                                  onChange={(e) =>
+                                    setFormState((p) => ({
+                                      ...p,
+                                      pricingCategories: p.pricingCategories.map((item, i) =>
+                                        i === idx ? { ...item, maxTeamSize: e.target.value } : item
+                                      ),
+                                    }))
+                                  }
+                                  className="w-full px-2.5 py-2 text-xs font-mono border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
+                                />
+                              </div>
+                            </>
+                          )}
+
+                          <div className="sm:col-span-3">
+                            <label className="block text-[11px] font-medium text-white/70 mb-1">
+                              Fee (₹) *
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={cat.fee}
+                              onChange={(e) =>
+                                setFormState((p) => ({
+                                  ...p,
+                                  pricingCategories: p.pricingCategories.map((item, i) =>
+                                    i === idx ? { ...item, fee: e.target.value } : item
+                                  ),
+                                }))
+                              }
+                              placeholder="0"
+                              className="w-full px-3 py-2 text-xs font-mono border border-white/20 bg-black text-white rounded-lg focus:outline-none focus:border-orange-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* C. Registration Closed Message Configuration */}
+          <div className="bg-black border border-white/15 rounded-xl p-6 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Lock className="h-4 w-4 text-orange-500" />
+                C. Registration Closed Configuration
+              </h2>
+              <p className="text-xs text-white/60 mt-0.5">
+                Customize the message shown to students when registration for this event is closed.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
+                Registration Closed Message
+              </label>
+              <textarea
+                rows={2}
+                value={formState.registrationClosedMessage}
+                onChange={(e) =>
+                  setFormState((p) => ({ ...p, registrationClosedMessage: e.target.value }))
+                }
+                placeholder="Registrations for this event are currently closed."
+                className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white placeholder:text-white/40 rounded-lg focus:outline-none focus:border-orange-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-between pt-2">
+            <Button variant="ghost" onClick={() => setActiveTab('builder')}>
+              &larr; Back: Form Builder
+            </Button>
+            <Button variant="secondary" onClick={() => setActiveTab('preview')}>
+              Next: Preview Before Publishing &rarr;
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: PREVIEW BEFORE PUBLISHING */}
       {activeTab === 'preview' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 bg-black border border-white/15 rounded-xl overflow-hidden">
