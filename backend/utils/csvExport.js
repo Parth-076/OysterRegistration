@@ -128,8 +128,12 @@ const buildRegistrationsCsv = (event, registrations) => {
     'Registered At',
   ];
 
+  const paymentHeaders = event.isPaid
+    ? ['Pricing Category', 'Entry Type', 'Team Size', 'Fee (INR)', 'Payment Status', 'Razorpay Payment ID']
+    : [];
+
   const dynamicHeaders = formFields.map((f) => f.label);
-  const headerRow = [...baseHeaders, ...dynamicHeaders].map(escapeCsvCell).join(',');
+  const headerRow = [...baseHeaders, ...paymentHeaders, ...dynamicHeaders].map(escapeCsvCell).join(',');
 
   const rows = registrations.map((reg) => {
     const fileMap = {};
@@ -145,6 +149,17 @@ const buildRegistrationsCsv = (event, registrations) => {
       reg.registeredAt ? new Date(reg.registeredAt).toISOString() : '',
     ];
 
+    const paymentValues = event.isPaid
+      ? [
+          reg.pricingCategoryName || '',
+          reg.entryType || '',
+          reg.teamSize ?? 1,
+          reg.feeAmount ?? 0,
+          reg.paymentStatus || '',
+          reg.razorpayPaymentId || '',
+        ]
+      : [];
+
     const dynamicValues = formFields.map((field) => {
       if (field.type === 'file') {
         return fileMap[field.fieldId] || '';
@@ -154,7 +169,7 @@ const buildRegistrationsCsv = (event, registrations) => {
       return val ?? '';
     });
 
-    return [...baseValues, ...dynamicValues].map(escapeCsvCell).join(',');
+    return [...baseValues, ...paymentValues, ...dynamicValues].map(escapeCsvCell).join(',');
   });
 
   return [headerRow, ...rows].join('\r\n');

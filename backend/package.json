@@ -26,6 +26,7 @@
     "mongoose": "^9.13.5",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
+    "razorpay": "^2.9.9",
     "slugify": "^1.6.9"
   },
   "devDependencies": {

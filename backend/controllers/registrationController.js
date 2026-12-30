@@ -37,130 +37,198 @@ const parseAnswersPayload = (req) => {
   return direct;
 };
 
+const formatRegistrationResponse = (registration, event) => ({
+  _id: registration._id,
+  registrationCode: registration.registrationCode,
+  studentName: registration.studentName,
+  email: registration.email,
+  registrationStatus: registration.registrationStatus,
+  registeredAt: registration.registeredAt,
+  isPaidRegistration: registration.isPaidRegistration,
+  pricingCategoryName: registration.pricingCategoryName,
+  entryType: registration.entryType,
+  teamSize: registration.teamSize,
+  feeAmount: registration.feeAmount,
+  paymentStatus: registration.paymentStatus,
+  razorpayOrderId: registration.razorpayOrderId,
+  razorpayPaymentId: registration.razorpayPaymentId,
+  paidAt: registration.paidAt,
+  answers: registration.answers,
+  uploadedFiles: registration.uploadedFiles,
+  event: {
+    _id: event._id,
+    title: event.title,
+    slug: event.slug,
+    eventDate: event.eventDate,
+    venue: event.venue,
+    whatsappConfig:
+      event.whatsappConfig?.enabled && event.whatsappConfig?.inviteLink
+        ? { enabled: true, inviteLink: event.whatsappConfig.inviteLink }
+        : { enabled: false, inviteLink: '' },
+  },
+});
+
+const prepareRegistrationSubmission = async (req, { allowPendingRetry = false } = {}) => {
+  const event = await findEventByIdOrSlug(req.params.id);
+
+  if (!event || !event.isPublished) {
+    throw new AppError('Event not found.', 404);
+  }
+
+  if (event.eventStatus !== 'upcoming') {
+    throw new AppError(`Registrations are closed because this event is ${event.eventStatus}.`, 400);
+  }
+
+  if (event.registrationStatus !== 'open') {
+    throw new AppError(
+      event.registrationClosedMessage || 'Registration for this event is currently closed.',
+      400
+    );
+  }
+
+  if (new Date() > new Date(event.registrationDeadline)) {
+    throw new AppError('The registration deadline for this event has passed.', 400);
+  }
+
+  if (event.maxParticipants > 0) {
+    const currentCount = await Registration.countDocuments({
+      eventId: event._id,
+      registrationStatus: { $nin: ['cancelled', 'pending'] },
+    });
+    if (currentCount >= event.maxParticipants) {
+      throw new AppError('Registration is full. Maximum participant capacity reached.', 409);
+    }
+  }
+
+  const rawAnswers = parseAnswersPayload(req);
+  const files = Array.isArray(req.files) ? req.files : [];
+
+  const { isValid, errors, sanitizedAnswers, filesByFieldId } = validateSubmissionAgainstForm(
+    event.formFields,
+    rawAnswers,
+    files
+  );
+
+  if (!isValid) {
+    throw new AppError('Please fix the validation errors in your registration form.', 400, errors);
+  }
+
+  const { studentName, email } = extractIdentityFields(event.formFields, sanitizedAnswers);
+
+  let existingPendingRegistration = null;
+  if (email) {
+    const existing = await Registration.findOne({ eventId: event._id, email });
+    if (existing) {
+      if (allowPendingRetry && existing.registrationStatus === 'pending' && existing.paymentStatus !== 'paid') {
+        existingPendingRegistration = existing;
+      } else {
+        throw new AppError('You have already registered for this event with this email address.', 409);
+      }
+    }
+  }
+
+  let isPaidRegistration = false;
+  let pricingCategoryId = '';
+  let pricingCategoryName = '';
+  let entryType = '';
+  let teamSize = 1;
+  let feeAmount = 0;
+
+  if (event.isPaid && Array.isArray(event.pricingCategories) && event.pricingCategories.length > 0) {
+    const requestedCatId = String(req.body?.pricingCategoryId || '').trim();
+    const matchedCat = event.pricingCategories.find((c) => c.categoryId === requestedCatId);
+    if (!matchedCat) {
+      throw new AppError('Please select a valid registration pricing category.', 400);
+    }
+    isPaidRegistration = true;
+    pricingCategoryId = matchedCat.categoryId;
+    pricingCategoryName = matchedCat.name;
+    entryType = matchedCat.entryType;
+    feeAmount = Number(matchedCat.fee) || 0;
+    if (matchedCat.entryType === 'duo') {
+      teamSize = 2;
+    } else if (matchedCat.entryType === 'team') {
+      const requestedSize = Number(req.body?.teamSize) || matchedCat.minTeamSize;
+      if (
+        !Number.isFinite(requestedSize) ||
+        requestedSize < matchedCat.minTeamSize ||
+        requestedSize > matchedCat.maxTeamSize
+      ) {
+        throw new AppError(
+          `Team size for "${matchedCat.name}" must be between ${matchedCat.minTeamSize} and ${matchedCat.maxTeamSize}.`,
+          400
+        );
+      }
+      teamSize = requestedSize;
+    }
+  }
+
+  const uploadedFiles = [];
+  for (const field of event.formFields) {
+    if (field.type === 'file' && filesByFieldId[field.fieldId]) {
+      const file = filesByFieldId[field.fieldId];
+      const uploaded = await uploadBufferToCloudinary(file.buffer, {
+        folder: `club-registration/submissions/${event.slug}`,
+        originalName: file.originalname,
+      });
+      uploadedFiles.push({
+        fieldId: field.fieldId,
+        fieldLabel: field.label,
+        originalName: file.originalname,
+        mimeType: file.mimetype,
+        size: file.size,
+        url: uploaded.url,
+        publicId: uploaded.publicId,
+      });
+      sanitizedAnswers[field.fieldId] = uploaded.url;
+    }
+  }
+
+  const fieldSnapshots = event.formFields.map((f) => ({
+    fieldId: f.fieldId,
+    label: f.label,
+    type: f.type,
+  }));
+
+  return {
+    event,
+    studentName,
+    email,
+    sanitizedAnswers,
+    fieldSnapshots,
+    uploadedFiles,
+    isPaidRegistration,
+    pricingCategoryId,
+    pricingCategoryName,
+    entryType,
+    teamSize,
+    feeAmount,
+    existingPendingRegistration,
+  };
+};
+
 const registerForEvent = async (req, res, next) => {
   try {
-    const event = await findEventByIdOrSlug(req.params.id);
+    const prepared = await prepareRegistrationSubmission(req, { allowPendingRetry: false });
+    const {
+      event,
+      studentName,
+      email,
+      sanitizedAnswers,
+      fieldSnapshots,
+      uploadedFiles,
+      isPaidRegistration,
+      pricingCategoryId,
+      pricingCategoryName,
+      entryType,
+      teamSize,
+      feeAmount,
+    } = prepared;
 
-    if (!event || !event.isPublished) {
-      return next(new AppError('Event not found.', 404));
-    }
-
-    if (event.eventStatus !== 'upcoming') {
+    if (event.isPaid && feeAmount > 0) {
       return next(
-        new AppError(`Registrations are closed because this event is ${event.eventStatus}.`, 400)
+        new AppError('This is a paid event. Please complete payment to confirm your registration.', 400)
       );
-    }
-
-    if (event.registrationStatus !== 'open') {
-      return next(
-        new AppError(
-          event.registrationClosedMessage || 'Registration for this event is currently closed.',
-          400
-        )
-      );
-    }
-
-    if (new Date() > new Date(event.registrationDeadline)) {
-      return next(new AppError('The registration deadline for this event has passed.', 400));
-    }
-
-    if (event.maxParticipants > 0) {
-      const currentCount = await Registration.countDocuments({
-        eventId: event._id,
-        registrationStatus: { $ne: 'cancelled' },
-      });
-      if (currentCount >= event.maxParticipants) {
-        return next(new AppError('Registration is full. Maximum participant capacity reached.', 409));
-      }
-    }
-
-    const rawAnswers = parseAnswersPayload(req);
-    const files = Array.isArray(req.files) ? req.files : [];
-
-    const { isValid, errors, sanitizedAnswers, filesByFieldId } = validateSubmissionAgainstForm(
-      event.formFields,
-      rawAnswers,
-      files
-    );
-
-    if (!isValid) {
-      return next(new AppError('Please fix the validation errors in your registration form.', 400, errors));
-    }
-
-    const { studentName, email } = extractIdentityFields(event.formFields, sanitizedAnswers);
-
-    if (email) {
-      const existing = await Registration.findOne({ eventId: event._id, email }).select('_id').lean();
-      if (existing) {
-        return next(new AppError('You have already registered for this event with this email address.', 409));
-      }
-    }
-
-    const uploadedFiles = [];
-    for (const field of event.formFields) {
-      if (field.type === 'file' && filesByFieldId[field.fieldId]) {
-        const file = filesByFieldId[field.fieldId];
-        const uploaded = await uploadBufferToCloudinary(file.buffer, {
-          folder: `club-registration/submissions/${event.slug}`,
-          originalName: file.originalname,
-        });
-        uploadedFiles.push({
-          fieldId: field.fieldId,
-          fieldLabel: field.label,
-          originalName: file.originalname,
-          mimeType: file.mimetype,
-          size: file.size,
-          url: uploaded.url,
-          publicId: uploaded.publicId,
-        });
-        sanitizedAnswers[field.fieldId] = uploaded.url;
-      }
-    }
-
-    const fieldSnapshots = event.formFields.map((f) => ({
-      fieldId: f.fieldId,
-      label: f.label,
-      type: f.type,
-    }));
-
-    let isPaidRegistration = false;
-    let pricingCategoryId = '';
-    let pricingCategoryName = '';
-    let entryType = '';
-    let teamSize = 1;
-    let feeAmount = 0;
-
-    if (event.isPaid && Array.isArray(event.pricingCategories) && event.pricingCategories.length > 0) {
-      const requestedCatId = String(req.body?.pricingCategoryId || '').trim();
-      const matchedCat = event.pricingCategories.find(
-        (c) => c.categoryId === requestedCatId
-      );
-      if (!matchedCat) {
-        return next(new AppError('Please select a valid registration pricing category.', 400));
-      }
-      isPaidRegistration = true;
-      pricingCategoryId = matchedCat.categoryId;
-      pricingCategoryName = matchedCat.name;
-      entryType = matchedCat.entryType;
-      feeAmount = Number(matchedCat.fee) || 0;
-      if (matchedCat.entryType === 'duo') {
-        teamSize = 2;
-      } else if (matchedCat.entryType === 'team') {
-        const requestedSize = Number(req.body?.teamSize) || matchedCat.minTeamSize;
-        if (
-          !Number.isFinite(requestedSize) ||
-          requestedSize < matchedCat.minTeamSize ||
-          requestedSize > matchedCat.maxTeamSize
-        ) {
-          return next(
-            new AppError(
-              `Team size for "${matchedCat.name}" must be between ${matchedCat.minTeamSize} and ${matchedCat.maxTeamSize}.`,
-              400
-            )
-          );
-        }
-        teamSize = requestedSize;
-      }
     }
 
     const registration = await Registration.create({
@@ -177,38 +245,14 @@ const registerForEvent = async (req, res, next) => {
       entryType,
       teamSize,
       feeAmount,
+      paymentStatus: 'not_required',
     });
 
     res.status(201).json({
       success: true,
       message: 'Registration submitted successfully.',
       data: {
-        registration: {
-          _id: registration._id,
-          registrationCode: registration.registrationCode,
-          studentName: registration.studentName,
-          email: registration.email,
-          registrationStatus: registration.registrationStatus,
-          registeredAt: registration.registeredAt,
-          isPaidRegistration: registration.isPaidRegistration,
-          pricingCategoryName: registration.pricingCategoryName,
-          entryType: registration.entryType,
-          teamSize: registration.teamSize,
-          feeAmount: registration.feeAmount,
-          answers: registration.answers,
-          uploadedFiles: registration.uploadedFiles,
-          event: {
-            _id: event._id,
-            title: event.title,
-            slug: event.slug,
-            eventDate: event.eventDate,
-            venue: event.venue,
-            whatsappConfig:
-              event.whatsappConfig?.enabled && event.whatsappConfig?.inviteLink
-                ? { enabled: true, inviteLink: event.whatsappConfig.inviteLink }
-                : { enabled: false, inviteLink: '' },
-          },
-        },
+        registration: formatRegistrationResponse(registration, event),
       },
     });
   } catch (err) {
@@ -501,6 +545,8 @@ const deleteRegistration = async (req, res, next) => {
 };
 
 module.exports = {
+  prepareRegistrationSubmission,
+  formatRegistrationResponse,
   registerForEvent,
   getEventRegistrations,
   exportEventRegistrationsCsv,

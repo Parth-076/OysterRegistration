@@ -1,4 +1,4 @@
-import { Clock, History, Users } from 'lucide-react';
+import { Clock, ExternalLink, FileText, History, Users } from 'lucide-react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
 import { formatDateTime } from '../../utils/dateUtils';
@@ -20,10 +20,86 @@ const ACTION_LABEL = {
   interview_rejected: 'Rejected at Interview',
 };
 
-export default function CandidateProfileModal({ isOpen, onClose, candidate }) {
+export default function CandidateProfileModal({ isOpen, onClose, candidate, formFields = [] }) {
   if (!candidate) return null;
 
   const history = [...(candidate.history || [])].reverse();
+  const uploadedFiles = candidate.uploadedFiles || [];
+  const fileMap = new Map(uploadedFiles.map((f) => [f.fieldId, f]));
+
+  const fieldsSource =
+    formFields?.length > 0 ? formFields : candidate.fieldSnapshots || [];
+  const renderedIds = new Set();
+  const responseEntries = fieldsSource.map((field) => {
+    renderedIds.add(field.fieldId);
+    return {
+      fieldId: field.fieldId,
+      label: field.label,
+      type: field.type,
+      value: candidate.answers?.[field.fieldId],
+      file: fileMap.get(field.fieldId) || null,
+    };
+  });
+
+  Object.entries(candidate.answers || {}).forEach(([fieldId, value]) => {
+    if (!renderedIds.has(fieldId)) {
+      const snap = (candidate.fieldSnapshots || []).find((s) => s.fieldId === fieldId);
+      responseEntries.push({
+        fieldId,
+        label: snap?.label || fieldId,
+        type: snap?.type || 'text',
+        value,
+        file: fileMap.get(fieldId) || null,
+      });
+    }
+  });
+
+  const renderFieldValue = (entry) => {
+    if (entry.file?.url) {
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-white/80 truncate">{entry.file.originalName || 'Uploaded Document'}</span>
+          <a
+            href={entry.file.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-orange-500/50 bg-orange-500/10 text-xs font-semibold text-orange-400 hover:bg-orange-500 hover:text-black transition-colors"
+          >
+            <ExternalLink className="h-3 w-3" />
+            Open
+          </a>
+        </div>
+      );
+    }
+
+    if (entry.value === undefined || entry.value === null || entry.value === '') {
+      return <span className="text-white/40 italic">Not provided</span>;
+    }
+
+    if (typeof entry.value === 'boolean') {
+      return entry.value ? 'Yes' : 'No';
+    }
+
+    if (Array.isArray(entry.value)) {
+      return entry.value.join(', ');
+    }
+
+    if (typeof entry.value === 'string' && /^https?:\/\//i.test(entry.value)) {
+      return (
+        <a
+          href={entry.value}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-orange-500/50 bg-orange-500/10 text-xs font-semibold text-orange-400 hover:bg-orange-500 hover:text-black transition-colors"
+        >
+          <ExternalLink className="h-3 w-3" />
+          Open
+        </a>
+      );
+    }
+
+    return <span className="whitespace-pre-wrap break-words">{String(entry.value)}</span>;
+  };
 
   return (
     <Modal
@@ -133,6 +209,61 @@ export default function CandidateProfileModal({ isOpen, onClose, candidate }) {
             </div>
           </div>
         </div>
+
+        {/* Uploaded Documents */}
+        {uploadedFiles.length > 0 && (
+          <div>
+            <h3 className="text-xs font-mono uppercase tracking-wider text-white/60 mb-3 flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-orange-500" />
+              Uploaded Documents ({uploadedFiles.length})
+            </h3>
+            <div className="space-y-2">
+              {uploadedFiles.map((file, idx) => (
+                <div
+                  key={`${file.fieldId}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-3 border border-white/15 rounded-xl px-4 py-2.5 bg-black"
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs font-semibold text-white">
+                      {file.fieldLabel || file.fieldId}
+                    </span>
+                    <span className="block text-[11px] text-white/55 truncate">
+                      {file.originalName}
+                    </span>
+                  </div>
+                  <a
+                    href={file.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 text-black text-xs font-semibold hover:bg-orange-400 transition-colors shrink-0"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open Document
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Complete Form Responses */}
+        {responseEntries.length > 0 && (
+          <div>
+            <h3 className="text-xs font-mono uppercase tracking-wider text-white/60 mb-3">
+              Complete Registration Details
+            </h3>
+            <div className="divide-y divide-white/10 border border-white/15 rounded-xl overflow-hidden bg-black">
+              {responseEntries.map((entry) => (
+                <div key={entry.fieldId} className="px-4 py-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+                  <div className="sm:col-span-5">
+                    <span className="font-semibold text-white/85">{entry.label}</span>
+                  </div>
+                  <div className="sm:col-span-7 text-white">{renderFieldValue(entry)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Recruitment History */}
         <div>

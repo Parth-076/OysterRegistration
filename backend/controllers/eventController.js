@@ -77,7 +77,7 @@ const attachRegistrationCounts = async (events) => {
     {
       $match: {
         eventId: { $in: eventIds },
-        registrationStatus: { $ne: 'cancelled' },
+        registrationStatus: { $nin: ['cancelled', 'pending'] },
       },
     },
     {

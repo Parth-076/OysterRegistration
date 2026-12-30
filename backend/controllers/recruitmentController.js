@@ -108,6 +108,9 @@ const buildRecruitmentViewData = async (event) => {
       attendanceStatus: att ? att.status : 'absent',
       isAttendanceMarked: Boolean(att),
       attendanceMarkedAt: att?.markedAt || null,
+      answers: reg.answers || {},
+      fieldSnapshots: reg.fieldSnapshots || [],
+      uploadedFiles: reg.uploadedFiles || [],
       currentStage,
       aptitudeScore: rec?.aptitudeScore ?? null,
       aptitudeResult: rec?.aptitudeResult || 'pending',
@@ -1004,7 +1007,9 @@ const getPanelPortalInfo = async (req, res, next) => {
           interviewers: (panel.interviewers || []).map((i) => ({ name: i.name })),
           evaluationCriteria: panel.evaluationCriteria || [],
         },
-        event: event || null,
+        event: {
+          ...viewData.event,
+        },
       },
     });
   } catch (err) {
@@ -1066,7 +1071,9 @@ const loginPanelPortal = async (req, res, next) => {
           requiresPassword: Boolean(panel.password),
           interviewers: (panel.interviewers || []).map((i) => ({ name: i.name })),
         },
-        event: event || null,
+        event: {
+          ...viewData.event,
+        },
       },
     });
   } catch (err) {

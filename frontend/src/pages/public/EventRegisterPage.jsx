@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, CheckCircle2, MapPin, AlertTriangle, RotateCw, MessageCircle, Users } from 'lucide-react';
 import { fetchEventBySlugOrId } from '../../services/eventService';
-import { submitEventRegistration } from '../../services/registrationService';
+import {
+  submitEventRegistration,
+  createPaymentOrder,
+  verifyRazorpayPayment,
+  cancelRazorpayPayment,
+} from '../../services/registrationService';
+import { loadRazorpayScript } from '../../utils/razorpay';
+import RegistrationQrPass from '../../components/common/RegistrationQrPass';
 import { getErrorMessage } from '../../services/api';
 import { formatDateTime, isEventRegistrationOpen } from '../../utils/dateUtils';
 import FormRenderer from '../../components/form/FormRenderer';
@@ -94,12 +101,71 @@ export default function EventRegisterPage() {
     loadEvent();
   }, [slug]);
 
+  useEffect(() => {
+    if (!confirmation) return;
+
+    window.scrollTo(0, 0);
+
+    let rafId = null;
+    let cancelled = false;
+
+    const cancelScroll = () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+
+    window.addEventListener('wheel', cancelScroll, { passive: true, once: true });
+    window.addEventListener('touchstart', cancelScroll, { passive: true, once: true });
+    window.addEventListener('keydown', cancelScroll, { passive: true, once: true });
+
+    const startTimer = setTimeout(() => {
+      if (cancelled) return;
+      const startY = window.scrollY;
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      if (maxScroll <= startY + 20) return;
+
+      const duration = 1800;
+      const startTime = performance.now();
+
+      const easeInOutCubic = (t) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      const step = (now) => {
+        if (cancelled) return;
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        const y = startY + (maxScroll - startY) * easeInOutCubic(progress);
+        window.scrollTo(0, y);
+        if (progress < 1) {
+          rafId = requestAnimationFrame(step);
+        }
+      };
+
+      rafId = requestAnimationFrame(step);
+    }, 600);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(startTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('wheel', cancelScroll);
+      window.removeEventListener('touchstart', cancelScroll);
+      window.removeEventListener('keydown', cancelScroll);
+    };
+  }, [confirmation]);
+
   const selectedCategory =
     event?.isPaid && Array.isArray(event.pricingCategories)
       ? event.pricingCategories.find((c) => c.categoryId === selectedCatId) ||
         event.pricingCategories[0] ||
         null
       : null;
+
+  const isPaidCheckout =
+    Boolean(event?.isPaid) && Boolean(selectedCategory) && Number(selectedCategory?.fee) > 0;
 
   const handleRegistrationSubmit = async (answers, filesMap) => {
     setSubmitting(true);
@@ -117,15 +183,88 @@ export default function EventRegisterPage() {
               ? 2
               : 1;
       }
-      const reg = await submitEventRegistration(event._id, answers, filesMap, extra);
-      setConfirmation(reg);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (!isPaidCheckout) {
+        const reg = await submitEventRegistration(event._id, answers, filesMap, extra);
+        setConfirmation(reg);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setSubmitting(false);
+        return;
+      }
+
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        setSubmitError(
+          'Unable to load Razorpay Checkout. Please check your internet connection and try again.'
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      const orderData = await createPaymentOrder(event._id, answers, filesMap, extra);
+
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: import.meta.env.VITE_CLUB_NAME || 'Oyster Kode Club',
+        description: `${orderData.eventTitle} — ${orderData.pricingCategoryName}`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: orderData.studentName || '',
+          email: orderData.email || '',
+        },
+        notes: {
+          registrationCode: orderData.registrationCode,
+        },
+        theme: {
+          color: '#f5a623',
+        },
+        handler: async (response) => {
+          try {
+            const verifiedReg = await verifyRazorpayPayment({
+              registrationId: orderData.registrationId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            setConfirmation(verifiedReg);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } catch (verifyErr) {
+            setSubmitError(
+              getErrorMessage(
+                verifyErr,
+                'Payment succeeded but verification failed. Please contact the organizers with your Payment ID.'
+              )
+            );
+          } finally {
+            setSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            cancelRazorpayPayment(orderData.registrationId);
+            setSubmitError(
+              'Payment was cancelled. Your registration is not confirmed yet — please retry payment to complete registration.'
+            );
+            setSubmitting(false);
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (failureResp) => {
+        const desc = failureResp?.error?.description || 'Payment failed. Please try again.';
+        cancelRazorpayPayment(orderData.registrationId);
+        setSubmitError(desc);
+        setSubmitting(false);
+      });
+
+      rzp.open();
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Could not submit registration.'));
       if (err?.response?.data?.errors) {
         setFieldErrors(err.response.data.errors);
       }
-    } finally {
       setSubmitting(false);
     }
   };
@@ -212,18 +351,28 @@ export default function EventRegisterPage() {
               </span>
             </div>
             {confirmation.isPaidRegistration && (
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
-                <span className="text-xs sm:text-sm text-zinc-400">Category &amp; Fee</span>
-                <span className="font-medium text-[#f5a623]">
-                  {confirmation.pricingCategoryName} (
-                  {confirmation.entryType === 'team'
-                    ? `Team of ${confirmation.teamSize}`
-                    : confirmation.entryType === 'duo'
-                      ? 'Duo'
-                      : 'Solo'}
-                  ) — ₹{confirmation.feeAmount}
-                </span>
-              </div>
+              <>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+                  <span className="text-xs sm:text-sm text-zinc-400">Category &amp; Fee</span>
+                  <span className="font-medium text-[#f5a623]">
+                    {confirmation.pricingCategoryName} (
+                    {confirmation.entryType === 'team'
+                      ? `Team of ${confirmation.teamSize}`
+                      : confirmation.entryType === 'duo'
+                        ? 'Duo'
+                        : 'Solo'}
+                    ) — ₹{confirmation.feeAmount}
+                  </span>
+                </div>
+                {confirmation.razorpayPaymentId && (
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
+                    <span className="text-xs sm:text-sm text-zinc-400">Payment ID</span>
+                    <span className="font-mono text-xs sm:text-sm text-emerald-300 break-all">
+                      {confirmation.razorpayPaymentId}
+                    </span>
+                  </div>
+                )}
+              </>
             )}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/10 pb-2.5 sm:border-b-0 sm:pb-0">
               <span className="text-xs sm:text-sm text-zinc-400">Event Date</span>
@@ -234,6 +383,8 @@ export default function EventRegisterPage() {
               <span className="font-medium text-white break-words">{event.venue}</span>
             </div>
           </div>
+
+          <RegistrationQrPass registration={confirmation} event={event} />
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
             {confirmation.event?.whatsappConfig?.enabled &&
@@ -407,7 +558,11 @@ export default function EventRegisterPage() {
                 onSubmit={handleRegistrationSubmit}
                 externalErrors={fieldErrors}
                 submitting={submitting}
-                submitLabel="Complete Registration"
+                submitLabel={
+                  isPaidCheckout
+                    ? `Proceed to Pay ₹${selectedCategory.fee}`
+                    : 'Complete Registration'
+                }
                 theme="dark"
               />
             </>

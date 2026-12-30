@@ -1270,6 +1270,7 @@ export default function RecruitmentDashboard({ eventId }) {
         isOpen={Boolean(profileCandidate)}
         onClose={() => setProfileCandidate(null)}
         candidate={profileCandidate}
+        formFields={data?.event?.formFields || []}
       />
 
       {/* Member Feedback Read & Breakdown Modal */}

@@ -13,6 +13,7 @@ import {
   History,
   Lock,
   MapPin,
+  QrCode,
   Search,
   Unlock,
   UserCheck,
@@ -43,6 +44,7 @@ import Modal from '../../components/common/Modal';
 import RegistrationDetailModal from '../../components/admin/RegistrationDetailModal';
 import AttendanceHistoryModal from '../../components/admin/AttendanceHistoryModal';
 import RecruitmentDashboard from '../../components/admin/RecruitmentDashboard';
+import QrAttendanceScannerModal from '../../components/admin/QrAttendanceScannerModal';
 
 const STAGES = [
   {
@@ -118,6 +120,7 @@ export default function AdminEventManagePage() {
   const [dayActionConfirm, setDayActionConfirm] = useState(null); // 'close' | 'reopen' | null
   const [processingDay, setProcessingDay] = useState(false);
   const [togglingReg, setTogglingReg] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type, id: Date.now() });
@@ -489,6 +492,16 @@ export default function AdminEventManagePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={isDayClosed}
+                onClick={() => setScannerOpen(true)}
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                Scan QR
+              </Button>
+
               <Button
                 size="sm"
                 variant={isDayClosed ? 'secondary' : 'danger'}
@@ -905,6 +918,15 @@ export default function AdminEventManagePage() {
         }
         confirmLabel={dayActionConfirm === 'close' ? 'Close Attendance' : 'Reopen Attendance'}
         loading={processingDay}
+      />
+      <QrAttendanceScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        eventId={id}
+        eventTitle={eventInfo?.title}
+        selectedDay={selectedDay}
+        isDaily={isDaily}
+        onMarked={() => loadAttendance(true)}
       />
     </div>
   );

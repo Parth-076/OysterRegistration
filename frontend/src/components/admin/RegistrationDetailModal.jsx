@@ -190,6 +190,30 @@ export default function RegistrationDetailModal({
               </span>
               <span className="text-white/80">{formatDateTime(registration.registeredAt)}</span>
             </div>
+            {registration.isPaidRegistration && (
+              <>
+                <div>
+                  <span className="block text-[11px] uppercase tracking-wider text-white/60">
+                    Category &amp; Fee
+                  </span>
+                  <span className="font-semibold text-orange-400">
+                    {registration.pricingCategoryName || 'Paid'} — ₹{registration.feeAmount ?? 0}
+                    {registration.entryType === 'team' ? ` (Team of ${registration.teamSize})` : ''}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] uppercase tracking-wider text-white/60">
+                    Payment Status
+                  </span>
+                  <span className="inline-flex items-center gap-2 font-mono text-xs uppercase text-emerald-300">
+                    {registration.paymentStatus || 'pending'}
+                    {registration.razorpayPaymentId && (
+                      <span className="text-white/50">({registration.razorpayPaymentId})</span>
+                    )}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Dynamic Submitted Form Answers */}

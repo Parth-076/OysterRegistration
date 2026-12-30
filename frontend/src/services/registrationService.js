@@ -1,11 +1,6 @@
 import api from './api';
 
-export const submitEventRegistration = async (
-  eventIdOrSlug,
-  answers,
-  filesMap = {},
-  extraFields = {}
-) => {
+const buildRegistrationFormData = (answers, filesMap = {}, extraFields = {}) => {
   const formData = new FormData();
   formData.append('answers', JSON.stringify(answers));
 
@@ -21,10 +16,43 @@ export const submitEventRegistration = async (
     }
   });
 
+  return formData;
+};
+
+export const submitEventRegistration = async (
+  eventIdOrSlug,
+  answers,
+  filesMap = {},
+  extraFields = {}
+) => {
+  const formData = buildRegistrationFormData(answers, filesMap, extraFields);
   const { data } = await api.post(`/events/${eventIdOrSlug}/register`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return data.data.registration;
+};
+
+export const createPaymentOrder = async (
+  eventIdOrSlug,
+  answers,
+  filesMap = {},
+  extraFields = {}
+) => {
+  const formData = buildRegistrationFormData(answers, filesMap, extraFields);
+  const { data } = await api.post(`/payments/create-order/${eventIdOrSlug}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data.data;
+};
+
+export const verifyRazorpayPayment = async (payload) => {
+  const { data } = await api.post('/payments/verify', payload);
+  return data.data.registration;
+};
+
+export const cancelRazorpayPayment = async (registrationId) => {
+  if (!registrationId) return;
+  await api.post('/payments/cancel', { registrationId }).catch(() => {});
 };
 
 export const fetchEventRegistrations = async (eventId, params = {}) => {

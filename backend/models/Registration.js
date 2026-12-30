@@ -113,6 +113,31 @@ const registrationSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    paymentStatus: {
+      type: String,
+      enum: ['not_required', 'pending', 'paid', 'failed', 'refunded'],
+      default: 'not_required',
+    },
+    razorpayOrderId: {
+      type: String,
+      default: '',
+      trim: true,
+      index: true,
+    },
+    razorpayPaymentId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    razorpaySignature: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    paidAt: {
+      type: Date,
+      default: null,
+    },
     registeredAt: {
       type: Date,
       default: Date.now,

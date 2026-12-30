@@ -10,10 +10,12 @@ import {
   AlertTriangle,
   RefreshCw,
   Award,
+  Eye,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
+import CandidateProfileModal from '../../components/admin/CandidateProfileModal';
 import LoadingState from '../../components/common/LoadingState';
 import ErrorBanner from '../../components/common/ErrorBanner';
 import EmptyState from '../../components/common/EmptyState';
@@ -64,6 +66,7 @@ export default function PanelPortalPage() {
 
   // Evaluation modal state
   const [activeCandidateId, setActiveCandidateId] = useState(null);
+  const [profileCandidate, setProfileCandidate] = useState(null);
   const [score, setScore] = useState('');
   const [criteriaInputs, setCriteriaInputs] = useState([]);
   const [verdict, setVerdict] = useState('select');
@@ -548,14 +551,24 @@ export default function PanelPortalPage() {
                           <Badge variant={verdictInfo.variant}>{verdictInfo.label}</Badge>
                         </td>
                         <td className="px-4 py-3.5 text-right">
-                          <Button
-                            size="sm"
-                            variant={myEval ? 'secondary' : 'primary'}
-                            onClick={() => openEvaluationModal(c)}
-                          >
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            {myEval ? 'Edit Marks' : 'Assign Marks'}
-                          </Button>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setProfileCandidate(c)}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              View Profile
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={myEval ? 'secondary' : 'primary'}
+                              onClick={() => openEvaluationModal(c)}
+                            >
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              {myEval ? 'Edit Marks' : 'Assign Marks'}
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -749,6 +762,13 @@ export default function PanelPortalPage() {
           </div>
         )}
       </Modal>
+
+      <CandidateProfileModal
+        isOpen={Boolean(profileCandidate)}
+        onClose={() => setProfileCandidate(null)}
+        candidate={profileCandidate}
+        formFields={eventInfo?.formFields || []}
+      />
     </div>
   );
 }
