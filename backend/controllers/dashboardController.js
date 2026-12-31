@@ -15,14 +15,14 @@ const getDashboardStats = async (_req, res, next) => {
       Event.countDocuments(),
       Event.countDocuments({ eventStatus: 'upcoming', registrationStatus: 'open', isPublished: true }),
       Event.countDocuments({ eventStatus: 'upcoming' }),
-      Registration.countDocuments({ registrationStatus: { $ne: 'cancelled' } }),
-      Registration.find()
+      Registration.countDocuments({ registrationStatus: { $nin: ['cancelled', 'pending'] } }),
+      Registration.find({ registrationStatus: { $ne: 'pending' } })
         .populate('eventId', 'title slug eventDate')
         .sort({ registeredAt: -1 })
         .limit(8)
         .lean(),
       Registration.aggregate([
-        { $match: { registrationStatus: { $ne: 'cancelled' } } },
+        { $match: { registrationStatus: { $nin: ['cancelled', 'pending'] } } },
         { $group: { _id: '$eventId', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
         { $limit: 6 },
@@ -49,6 +49,7 @@ const getDashboardStats = async (_req, res, next) => {
       Registration.aggregate([
         {
           $match: {
+            registrationStatus: { $nin: ['cancelled', 'pending'] },
             registeredAt: {
               $gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
             },

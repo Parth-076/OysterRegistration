@@ -101,7 +101,12 @@ const buildAttendanceViewData = async (event, requestedDay = 1) => {
   const closedSet = new Set(event.closedAttendanceDays || []);
 
   const [registrations, attendanceRecords] = await Promise.all([
-    Registration.find({ eventId: event._id }).sort({ registeredAt: -1 }).lean(),
+    Registration.find({
+      eventId: event._id,
+      registrationStatus: { $ne: 'pending' },
+    })
+      .sort({ registeredAt: -1 })
+      .lean(),
     Attendance.find({ eventId: event._id }).lean(),
   ]);
 
@@ -160,6 +165,12 @@ const buildAttendanceViewData = async (event, requestedDay = 1) => {
       phone: meta.phone,
       department: meta.department,
       academicYear: meta.academicYear,
+      teamGroupId: reg.teamGroupId || '',
+      memberNumber: reg.memberNumber || 1,
+      isTeamMemberEntry: Boolean(reg.isTeamMemberEntry),
+      entryType: reg.entryType || '',
+      teamSize: reg.teamSize || 1,
+      pricingCategoryName: reg.pricingCategoryName || '',
       attendanceStatus,
       isMarked: selectedRec.isMarked,
       stage,
@@ -235,6 +246,7 @@ const buildAttendanceViewData = async (event, requestedDay = 1) => {
       closedAttendanceDays: event.closedAttendanceDays || [],
       days,
       venue: event.venue,
+      isPaid: Boolean(event.isPaid),
     },
     selectedDay,
     isDayClosed: closedSet.has(selectedDay),
@@ -307,6 +319,7 @@ const filterAndSortStudents = (students, query) => {
         (s.studentName || '').toLowerCase().includes(q) ||
         (s.prn || '').toLowerCase().includes(q) ||
         (s.registrationCode || '').toLowerCase().includes(q) ||
+        (s.teamGroupId || '').toLowerCase().includes(q) ||
         (s.email || '').toLowerCase().includes(q)
     );
   }
@@ -316,9 +329,14 @@ const filterAndSortStudents = (students, query) => {
     if (sortBy === 'name' || sortBy === 'studentName') {
       return dir * (a.studentName || '').localeCompare(b.studentName || '');
     }
+    // Keep duo/team members grouped right underneath their team leader
     const ta = new Date(a.registeredAt || 0).getTime();
     const tb = new Date(b.registeredAt || 0).getTime();
-    return dir * (ta - tb);
+    if (ta !== tb) return dir * (ta - tb);
+    if (a.teamGroupId && a.teamGroupId === b.teamGroupId) {
+      return (a.memberNumber || 1) - (b.memberNumber || 1);
+    }
+    return String(a.teamGroupId || '').localeCompare(String(b.teamGroupId || ''));
   });
 
   return list;
@@ -558,7 +576,7 @@ const closeAttendanceDay = async (req, res, next) => {
     const [activeRegistrations, existingRecords] = await Promise.all([
       Registration.find({
         eventId: event._id,
-        registrationStatus: { $ne: 'cancelled' },
+        registrationStatus: { $nin: ['cancelled', 'pending'] },
       })
         .select('_id')
         .lean(),

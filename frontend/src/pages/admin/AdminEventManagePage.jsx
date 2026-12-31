@@ -45,6 +45,7 @@ import RegistrationDetailModal from '../../components/admin/RegistrationDetailMo
 import AttendanceHistoryModal from '../../components/admin/AttendanceHistoryModal';
 import RecruitmentDashboard from '../../components/admin/RecruitmentDashboard';
 import QrAttendanceScannerModal from '../../components/admin/QrAttendanceScannerModal';
+import PaymentRevenuePanel from '../../components/admin/PaymentRevenuePanel';
 
 const STAGES = [
   {
@@ -319,7 +320,9 @@ export default function AdminEventManagePage() {
 
   const stageStudents = useMemo(() => {
     const all = data?.students || [];
-    const registered = all.filter((s) => s.registrationStatus !== 'cancelled');
+    const registered = all.filter(
+      (s) => s.registrationStatus !== 'cancelled' && s.registrationStatus !== 'pending'
+    );
     const checked_in = registered.filter((s) => s.attendanceStatus === 'present');
     const absent = registered.filter((s) => s.attendanceStatus === 'absent');
     const cancelled = all.filter((s) => s.registrationStatus === 'cancelled');
@@ -457,6 +460,14 @@ export default function AdminEventManagePage() {
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadData} />}
+
+      {eventInfo?.isPaid && (
+        <PaymentRevenuePanel
+          eventId={id}
+          title="Event Revenue & Payment Reconciliation"
+          onSynced={() => loadData(true)}
+        />
+      )}
 
       {/* Compact Control Bar: Days, Close/Reopen, Exports, & Stats */}
       {eventInfo && summary && (
@@ -727,10 +738,31 @@ export default function AdminEventManagePage() {
                     <tr
                       key={student._id}
                       onClick={() => handleOpenDetails(student)}
-                      className="hover:bg-white/[0.03] cursor-pointer"
+                      className={`hover:bg-white/[0.03] cursor-pointer ${
+                        student.isTeamMemberEntry ? 'bg-white/[0.015]' : ''
+                      }`}
                     >
-                      <td className="px-5 py-3.5 font-medium text-white">
-                        {student.studentName}
+                      <td
+                        className={`px-5 py-3.5 font-medium text-white ${
+                          student.isTeamMemberEntry
+                            ? 'pl-9 border-l-2 border-orange-500/60'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>{student.studentName}</span>
+                          {student.teamGroupId && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase border ${
+                                student.isTeamMemberEntry
+                                  ? 'bg-white/5 text-white/65 border-white/15'
+                                  : 'bg-orange-500/12 text-orange-400 border-orange-500/35'
+                              }`}
+                            >
+                              {student.entryType === 'duo' ? 'Duo' : 'Team'} • #{student.memberNumber || 1}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs text-orange-500">
                         {student.prn || '—'}

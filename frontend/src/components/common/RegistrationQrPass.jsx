@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Download, QrCode } from 'lucide-react';
 
-export default function RegistrationQrPass({ registration, event }) {
+export default function RegistrationQrPass({
+  registration,
+  event,
+  showDownloadQr = true,
+  onDownloadReceipt = null,
+  downloadingReceipt = false,
+}) {
   const canvasRef = useRef(null);
   const [ready, setReady] = useState(false);
 
@@ -113,15 +119,28 @@ export default function RegistrationQrPass({ registration, event }) {
         <p className="text-xs text-zinc-300 leading-relaxed">
           Show this QR code at the event check-in desk for instant attendance marking.
         </p>
-        {ready && (
+        {onDownloadReceipt ? (
           <button
             type="button"
-            onClick={handleDownload}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/15 bg-black text-xs font-semibold text-white hover:border-[#f5a623] hover:text-[#f5a623] transition-colors cursor-pointer"
+            onClick={onDownloadReceipt}
+            disabled={downloadingReceipt}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#f5a623]/50 bg-[#f5a623]/10 text-xs font-semibold text-[#f5a623] hover:bg-[#f5a623] hover:text-black transition-colors cursor-pointer disabled:opacity-60"
           >
             <Download className="h-3.5 w-3.5" />
-            Download QR Pass
+            {downloadingReceipt ? 'Generating PDF...' : 'Download Receipt PDF'}
           </button>
+        ) : (
+          showDownloadQr &&
+          ready && (
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/15 bg-black text-xs font-semibold text-white hover:border-[#f5a623] hover:text-[#f5a623] transition-colors cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download QR Pass
+            </button>
+          )
         )}
       </div>
     </div>

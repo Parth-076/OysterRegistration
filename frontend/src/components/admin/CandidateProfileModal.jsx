@@ -20,8 +20,16 @@ const ACTION_LABEL = {
   interview_rejected: 'Rejected at Interview',
 };
 
-export default function CandidateProfileModal({ isOpen, onClose, candidate, formFields = [] }) {
+export default function CandidateProfileModal({
+  isOpen,
+  onClose,
+  candidate,
+  formFields = [],
+  mode = 'full',
+}) {
   if (!candidate) return null;
+
+  const isFormOnly = mode === 'form_only';
 
   const history = [...(candidate.history || [])].reverse();
   const uploadedFiles = candidate.uploadedFiles || [];
@@ -110,7 +118,9 @@ export default function CandidateProfileModal({ isOpen, onClose, candidate, form
       maxWidth="max-w-3xl"
     >
       <div className="space-y-6">
-        {/* Candidate Details Grid */}
+        {!isFormOnly && (
+          <>
+            {/* Candidate Details Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border border-white/15 rounded-xl p-4 bg-black text-xs">
           <div>
             <span className="text-white/50 block text-[10px] uppercase">Email</span>
@@ -209,9 +219,11 @@ export default function CandidateProfileModal({ isOpen, onClose, candidate, form
             </div>
           </div>
         </div>
+          </>
+        )}
 
         {/* Uploaded Documents */}
-        {uploadedFiles.length > 0 && (
+        {!isFormOnly && uploadedFiles.length > 0 && (
           <div>
             <h3 className="text-xs font-mono uppercase tracking-wider text-white/60 mb-3 flex items-center gap-1.5">
               <FileText className="h-3.5 w-3.5 text-orange-500" />
@@ -247,7 +259,7 @@ export default function CandidateProfileModal({ isOpen, onClose, candidate, form
         )}
 
         {/* Complete Form Responses */}
-        {responseEntries.length > 0 && (
+        {responseEntries.length > 0 ? (
           <div>
             <h3 className="text-xs font-mono uppercase tracking-wider text-white/60 mb-3">
               Complete Registration Details
@@ -263,10 +275,17 @@ export default function CandidateProfileModal({ isOpen, onClose, candidate, form
               ))}
             </div>
           </div>
+        ) : (
+          isFormOnly && (
+            <p className="text-xs text-white/50 border border-dashed border-white/15 rounded-xl p-4 text-center">
+              No registration form responses recorded for this candidate.
+            </p>
+          )
         )}
 
         {/* Recruitment History */}
-        <div>
+        {!isFormOnly && (
+          <div>
           <h3 className="text-xs font-mono uppercase tracking-wider text-white/60 mb-3 flex items-center gap-1.5">
             <History className="h-3.5 w-3.5 text-orange-500" />
             Recruitment History ({history.length})
@@ -307,6 +326,7 @@ export default function CandidateProfileModal({ isOpen, onClose, candidate, form
             </div>
           )}
         </div>
+        )}
       </div>
     </Modal>
   );

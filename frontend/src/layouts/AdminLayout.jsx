@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   CalendarDays,
   PlusSquare,
+  QrCode,
   Users,
   Settings,
   LogOut,
@@ -17,6 +18,7 @@ const CLUB_NAME = 'Oyster Kode Club';
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/scan', label: 'Scan QR', icon: QrCode, end: true },
   { to: '/admin/events', label: 'Events', icon: CalendarDays, end: false },
   { to: '/admin/events/new', label: 'Create Event', icon: PlusSquare, end: true },
   { to: '/admin/registrations', label: 'Registrations', icon: Users, end: true },
@@ -139,7 +141,14 @@ export default function AdminLayout() {
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-xs font-bold uppercase tracking-wider text-white">{CLUB_NAME} Admin</span>
-          <div className="w-8" />
+          <Link
+            to="/admin/scan"
+            className="p-2 -mr-2 text-orange-400 hover:bg-white/10 rounded-lg"
+            aria-label="Quick Scan QR"
+            title="Quick Scan QR"
+          >
+            <QrCode className="h-5 w-5" />
+          </Link>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">

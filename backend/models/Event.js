@@ -186,6 +186,12 @@ const eventSchema = new mongoose.Schema(
       enabled: { type: Boolean, default: false },
       inviteLink: { type: String, default: '', trim: true },
     },
+    emailConfig: {
+      enabled: { type: Boolean, default: false },
+      includeQrPass: { type: Boolean, default: true },
+      includeReceiptPdf: { type: Boolean, default: true },
+      customMessage: { type: String, default: '', trim: true, maxlength: 1000 },
+    },
     isPaid: {
       type: Boolean,
       default: false,

@@ -53,6 +53,16 @@ export default function PublicLayout() {
             >
               About
             </NavLink>
+            <NavLink
+              to="/my-pass"
+              className={({ isActive }) =>
+                `transition-colors ${
+                  isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
+                }`
+              }
+            >
+              My Pass
+            </NavLink>
             <a href="/#contact" className="text-zinc-400 hover:text-white transition-colors">
               Contact
             </a>
@@ -90,6 +100,13 @@ export default function PublicLayout() {
               className="block py-1.5 text-zinc-400 hover:text-white"
             >
               About
+            </Link>
+            <Link
+              to="/my-pass"
+              onClick={() => setMenuOpen(false)}
+              className="block py-1.5 text-zinc-400 hover:text-white"
+            >
+              My Pass
             </Link>
             <a
               href="/#contact"
@@ -147,8 +164,8 @@ export default function PublicLayout() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-neutral-400 shrink-0" />
-                  <a href="mailto:hello@apexsociety.edu" className="hover:text-white underline underline-offset-4">
-                    hello@apexsociety.edu
+                  <a href="mailto:oysterkode@ritindia.edu" className="hover:text-white underline underline-offset-4">
+                    oysterkode@ritindia.edu
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -171,6 +188,11 @@ export default function PublicLayout() {
                 <li>
                   <Link to="/about" className="hover:text-white transition-colors">
                     About the Club
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/my-pass" className="hover:text-white transition-colors">
+                    Retrieve My Pass
                   </Link>
                 </li>
                 <li>

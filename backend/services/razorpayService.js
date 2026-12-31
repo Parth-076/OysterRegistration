@@ -49,6 +49,14 @@ const createRazorpayOrder = async ({ amountInRupees, receipt, notes = {} }) => {
   });
 };
 
+const fetchOrderPayments = async (orderId) => {
+  if (!orderId) {
+    throw new AppError('Razorpay order ID is required.', 400);
+  }
+  const client = getRazorpayClient();
+  return client.orders.fetchPayments(orderId);
+};
+
 const verifyPaymentSignature = ({ orderId, paymentId, signature }) => {
   const keySecret = String(process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (isPlaceholder(keySecret) || !orderId || !paymentId || !signature) {
@@ -90,6 +98,7 @@ const verifyWebhookSignature = ({ rawBody, signature }) => {
 module.exports = {
   getRazorpayKeyId,
   createRazorpayOrder,
+  fetchOrderPayments,
   verifyPaymentSignature,
   verifyWebhookSignature,
 };

@@ -177,6 +177,23 @@ export default function FormRenderer({
 
         return (
           <div key={field.fieldId} className="space-y-1.5">
+            {field._sectionTitle && (
+              <div
+                className={`flex items-center gap-2 pb-2 mb-3 border-b ${
+                  field._sectionIndex > 0 ? 'mt-6 pt-2' : 'mt-1'
+                } ${isDark ? 'border-white/15' : 'border-neutral-200'}`}
+              >
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider ${
+                    isDark
+                      ? 'bg-[#f5a623]/15 text-[#f5a623] border border-[#f5a623]/40'
+                      : 'bg-neutral-900 text-white'
+                  }`}
+                >
+                  {field._sectionTitle}
+                </span>
+              </div>
+            )}
             <label
               htmlFor={`input-${field.fieldId}`}
               className={`block text-sm font-medium ${isDark ? 'text-[#f0eff4]' : 'text-black'}`}

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, CheckCircle2, MapPin, AlertTriangle, RotateCw, MessageCircle, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle2, Mail, MapPin, AlertTriangle, RotateCw, MessageCircle, Users } from 'lucide-react';
 import { fetchEventBySlugOrId } from '../../services/eventService';
 import {
   submitEventRegistration,
   createPaymentOrder,
   verifyRazorpayPayment,
   cancelRazorpayPayment,
+  downloadRegistrationReceipt,
 } from '../../services/registrationService';
 import { loadRazorpayScript } from '../../utils/razorpay';
 import RegistrationQrPass from '../../components/common/RegistrationQrPass';
@@ -76,6 +77,7 @@ export default function EventRegisterPage() {
   const [confirmation, setConfirmation] = useState(null);
   const [selectedCatId, setSelectedCatId] = useState('');
   const [teamSize, setTeamSize] = useState(2);
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false);
 
   const loadEvent = async () => {
     setLoading(true);
@@ -164,28 +166,149 @@ export default function EventRegisterPage() {
         null
       : null;
 
+  const effectiveTeamSize = !selectedCategory
+    ? 1
+    : selectedCategory.entryType === 'team'
+      ? Math.max(
+          Number(selectedCategory.minTeamSize) || 2,
+          Math.min(Number(selectedCategory.maxTeamSize) || 2, Number(teamSize) || Number(selectedCategory.minTeamSize) || 2)
+        )
+      : selectedCategory.entryType === 'duo'
+        ? 2
+        : 1;
+
+  const additionalMembersCount = Math.max(0, effectiveTeamSize - 1);
+
+  const expandedFields = useMemo(() => {
+    const baseFields = Array.isArray(event?.formFields) ? event.formFields : [];
+    if (effectiveTeamSize <= 1 || baseFields.length === 0) {
+      return baseFields;
+    }
+
+    const result = [];
+    for (let m = 0; m < effectiveTeamSize; m += 1) {
+      const prefix = m === 0 ? '' : `__m${m + 1}__`;
+      const sectionTitle =
+        m === 0 ? 'Member 1 (Team Leader)' : `Member ${m + 1}`;
+      baseFields.forEach((field, fIdx) => {
+        result.push({
+          ...field,
+          fieldId: `${prefix}${field.fieldId}`,
+          ...(fIdx === 0 ? { _sectionTitle: sectionTitle, _sectionIndex: m } : {}),
+        });
+      });
+    }
+    return result;
+  }, [event?.formFields, effectiveTeamSize]);
+
+  const handleDownloadReceipt = async () => {
+    if (!confirmation?.email || !confirmation?.registrationCode) return;
+    setDownloadingReceipt(true);
+    try {
+      const response = await downloadRegistrationReceipt({
+        email: confirmation.email,
+        registrationCode: confirmation.registrationCode,
+      });
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${confirmation.registrationCode}-receipt.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      // ignore cleanly
+    } finally {
+      setDownloadingReceipt(false);
+    }
+  };
+
   const isPaidCheckout =
     Boolean(event?.isPaid) && Boolean(selectedCategory) && Number(selectedCategory?.fee) > 0;
 
-  const handleRegistrationSubmit = async (answers, filesMap) => {
+  const handleRegistrationSubmit = async (allAnswers, allFilesMap) => {
     setSubmitting(true);
     setSubmitError('');
     setFieldErrors({});
 
     try {
+      const baseFields = Array.isArray(event?.formFields) ? event.formFields : [];
+      const leaderAnswers = {};
+      const leaderFilesMap = {};
+
+      for (const [k, v] of Object.entries(allAnswers || {})) {
+        if (!/^__m\d+__/.test(k)) {
+          leaderAnswers[k] = v;
+        }
+      }
+      for (const [k, v] of Object.entries(allFilesMap || {})) {
+        if (!/^__m\d+__/.test(k)) {
+          leaderFilesMap[k] = v;
+        }
+      }
+
       const extra = {};
       if (event?.isPaid && selectedCategory) {
         extra.pricingCategoryId = selectedCategory.categoryId;
-        extra.teamSize =
-          selectedCategory.entryType === 'team'
-            ? teamSize
-            : selectedCategory.entryType === 'duo'
-              ? 2
-              : 1;
+        extra.teamSize = effectiveTeamSize;
+
+        if (additionalMembersCount > 0) {
+          const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          const seenEmails = new Set();
+
+          const emailField = baseFields.find((f) => f.type === 'email' || /email/i.test(f.label || ''));
+          const nameField = baseFields.find((f) => /name/i.test(f.label || ''));
+          const prnField = baseFields.find((f) => /\bprn\b|roll\s*no|enrollment|student\s*id/i.test(f.label || ''));
+
+          if (emailField && leaderAnswers[emailField.fieldId]) {
+            seenEmails.add(String(leaderAnswers[emailField.fieldId]).toLowerCase().trim());
+          }
+
+          const cleanedMembers = [];
+          for (let m = 2; m <= effectiveTeamSize; m += 1) {
+            const prefix = `__m${m}__`;
+            const memberAnswers = {};
+            for (const f of baseFields) {
+              const val = allAnswers?.[`${prefix}${f.fieldId}`];
+              if (val !== undefined) {
+                memberAnswers[f.fieldId] = val;
+              }
+            }
+
+            const name = nameField ? String(memberAnswers[nameField.fieldId] || '').trim() : '';
+            const email = emailField ? String(memberAnswers[emailField.fieldId] || '').toLowerCase().trim() : '';
+            const prn = prnField ? String(memberAnswers[prnField.fieldId] || '').trim() : '';
+
+            if (email) {
+              if (!emailPattern.test(email)) {
+                setSubmitError(`Member ${m}: Please enter a valid email address.`);
+                setSubmitting(false);
+                return;
+              }
+              if (seenEmails.has(email)) {
+                setSubmitError(`Member ${m}: Duplicate email (${email}) in team details.`);
+                setSubmitting(false);
+                return;
+              }
+              seenEmails.add(email);
+            }
+
+            cleanedMembers.push({
+              name,
+              email,
+              prn,
+              answers: memberAnswers,
+            });
+          }
+
+          extra.teamMembers = JSON.stringify(cleanedMembers);
+        }
       }
 
       if (!isPaidCheckout) {
-        const reg = await submitEventRegistration(event._id, answers, filesMap, extra);
+        const reg = await submitEventRegistration(event._id, leaderAnswers, leaderFilesMap, extra);
         setConfirmation(reg);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setSubmitting(false);
@@ -201,7 +324,7 @@ export default function EventRegisterPage() {
         return;
       }
 
-      const orderData = await createPaymentOrder(event._id, answers, filesMap, extra);
+      const orderData = await createPaymentOrder(event._id, leaderAnswers, leaderFilesMap, extra);
 
       const rzp = new window.Razorpay({
         key: orderData.keyId,
@@ -384,7 +507,49 @@ export default function EventRegisterPage() {
             </div>
           </div>
 
-          <RegistrationQrPass registration={confirmation} event={event} />
+          <RegistrationQrPass
+            registration={confirmation}
+            event={event}
+            showDownloadQr={false}
+            onDownloadReceipt={
+              confirmation.email && confirmation.registrationCode ? handleDownloadReceipt : null
+            }
+            downloadingReceipt={downloadingReceipt}
+          />
+
+          {Array.isArray(confirmation.teamMembers) && confirmation.teamMembers.length > 0 && (
+            <div className="bg-[#1c1c21] border border-white/10 rounded-xl p-4 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#f5a623]">
+                <Users className="h-3.5 w-3.5" />
+                Registered Teammates ({confirmation.teamMembers.length + 1} total)
+              </div>
+              <div className="divide-y divide-white/10 text-xs">
+                {confirmation.teamMembers.map((m, idx) => (
+                  <div key={`${m.email}-${idx}`} className="py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                    <div>
+                      <span className="text-zinc-400 mr-1.5">#{idx + 2}</span>
+                      <span className="font-semibold text-white">{m.name}</span>
+                      <span className="ml-2 font-mono text-[#f5a623]">{m.prn}</span>
+                    </div>
+                    <span className="text-zinc-400 break-all">{m.email}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {confirmation.event?.emailConfig?.enabled && confirmation.email && (
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-emerald-200">
+              <Mail className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                A confirmation email with your QR pass and Receipt PDF is being sent to{' '}
+                <strong className="text-white">{confirmation.email}</strong>. You can also retrieve it anytime from{' '}
+                <Link to="/my-pass" className="underline text-[#f5a623] hover:text-white">
+                  My Pass
+                </Link>.
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
             {confirmation.event?.whatsappConfig?.enabled &&
@@ -554,7 +719,7 @@ export default function EventRegisterPage() {
               )}
 
               <FormRenderer
-                fields={event.formFields || []}
+                fields={expandedFields}
                 onSubmit={handleRegistrationSubmit}
                 externalErrors={fieldErrors}
                 submitting={submitting}

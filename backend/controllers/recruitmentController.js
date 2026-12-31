@@ -55,7 +55,7 @@ const buildRecruitmentViewData = async (event) => {
   const [registrations, recruitments, panels, attendances] = await Promise.all([
     Registration.find({
       eventId: event._id,
-      registrationStatus: { $ne: 'cancelled' },
+      registrationStatus: { $nin: ['cancelled', 'pending'] },
     })
       .sort({ registeredAt: -1 })
       .lean(),
@@ -1007,9 +1007,7 @@ const getPanelPortalInfo = async (req, res, next) => {
           interviewers: (panel.interviewers || []).map((i) => ({ name: i.name })),
           evaluationCriteria: panel.evaluationCriteria || [],
         },
-        event: {
-          ...viewData.event,
-        },
+        event: event || null,
       },
     });
   } catch (err) {
@@ -1071,9 +1069,7 @@ const loginPanelPortal = async (req, res, next) => {
           requiresPassword: Boolean(panel.password),
           interviewers: (panel.interviewers || []).map((i) => ({ name: i.name })),
         },
-        event: {
-          ...viewData.event,
-        },
+        event: event || null,
       },
     });
   } catch (err) {

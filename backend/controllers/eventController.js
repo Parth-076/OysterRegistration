@@ -103,6 +103,17 @@ const attachRegistrationCounts = async (events) => {
   });
 };
 
+const sanitizeEventForCaller = (evt, isAdmin) => {
+  if (isAdmin || !evt) return evt;
+  return {
+    ...evt,
+    whatsappConfig: {
+      enabled: Boolean(evt.whatsappConfig?.enabled),
+      inviteLink: '',
+    },
+  };
+};
+
 const getEvents = async (req, res, next) => {
   try {
     const admin = await tryAttachAdmin(req);
@@ -127,7 +138,9 @@ const getEvents = async (req, res, next) => {
     }
 
     const events = await Event.find(filter).sort({ eventDate: 1, createdAt: -1 }).lean();
-    const enriched = await attachRegistrationCounts(events);
+    const enriched = (await attachRegistrationCounts(events)).map((evt) =>
+      sanitizeEventForCaller(evt, Boolean(admin))
+    );
 
     res.status(200).json({
       success: true,
@@ -161,7 +174,7 @@ const getEventBySlugOrId = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        event: enriched,
+        event: sanitizeEventForCaller(enriched, Boolean(admin)),
       },
     });
   } catch (err) {
@@ -184,6 +197,22 @@ const normalizeWhatsappConfig = (raw) => {
     }
   }
   return { enabled, inviteLink };
+};
+
+const normalizeEmailConfig = (raw) => {
+  if (!raw) {
+    return { enabled: false, includeQrPass: true, includeReceiptPdf: true, customMessage: '' };
+  }
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  return {
+    enabled: parsed.enabled === true || parsed.enabled === 'true',
+    includeQrPass: parsed.includeQrPass === undefined ? true : parsed.includeQrPass === true || parsed.includeQrPass === 'true',
+    includeReceiptPdf:
+      parsed.includeReceiptPdf === undefined
+        ? true
+        : parsed.includeReceiptPdf === true || parsed.includeReceiptPdf === 'true',
+    customMessage: String(parsed.customMessage || '').trim().slice(0, 1000),
+  };
 };
 
 const normalizePricingCategories = (raw, isPaidBool) => {
@@ -271,12 +300,14 @@ const createEvent = async (req, res, next) => {
       isFeatured,
       formFields,
       whatsappConfig,
+      emailConfig,
       isPaid,
       pricingCategories,
       registrationClosedMessage,
     } = req.body;
 
     const normalizedWhatsapp = normalizeWhatsappConfig(whatsappConfig);
+    const normalizedEmail = normalizeEmailConfig(emailConfig);
     const isPaidBool = isPaid === true || isPaid === 'true';
     const normalizedPricing = normalizePricingCategories(pricingCategories, isPaidBool);
     const closedMsg =
@@ -368,6 +399,7 @@ const createEvent = async (req, res, next) => {
       isPublished: isPublished === undefined ? true : isPublished === true || isPublished === 'true',
       isFeatured: featuredBool,
       whatsappConfig: normalizedWhatsapp,
+      emailConfig: normalizedEmail,
       isPaid: isPaidBool,
       pricingCategories: normalizedPricing,
       registrationClosedMessage: closedMsg,
@@ -416,6 +448,7 @@ const updateEvent = async (req, res, next) => {
       isFeatured,
       formFields,
       whatsappConfig,
+      emailConfig,
       isPaid,
       pricingCategories,
       registrationClosedMessage,
@@ -510,6 +543,9 @@ const updateEvent = async (req, res, next) => {
     if (whatsappConfig !== undefined) {
       event.whatsappConfig = normalizeWhatsappConfig(whatsappConfig);
     }
+    if (emailConfig !== undefined) {
+      event.emailConfig = normalizeEmailConfig(emailConfig);
+    }
     if (isPaid !== undefined) {
       const isPaidBool = isPaid === true || isPaid === 'true';
       event.isPaid = isPaidBool;
@@ -579,10 +615,85 @@ const deleteEvent = async (req, res, next) => {
   }
 };
 
+const cloneEvent = async (req, res, next) => {
+  try {
+    const source = await Event.findById(req.params.id).lean();
+    if (!source) {
+      return next(new AppError('Event not found.', 404));
+    }
+
+    const clonedTitle = `${source.title} (Copy)`.slice(0, 160);
+    const slug = await generateUniqueSlug(Event, clonedTitle);
+
+    const cloned = await Event.create({
+      title: clonedTitle,
+      slug,
+      description: source.description,
+      banner: source.banner || '',
+      // Clear bannerPublicId so deleting the clone never deletes the original event's Cloudinary image
+      bannerPublicId: '',
+      eventDate: source.eventDate,
+      endDate: source.endDate || source.eventDate,
+      eventDates: Array.isArray(source.eventDates) ? source.eventDates : [],
+      totalDays: source.totalDays || 1,
+      attendanceMode: source.attendanceMode || 'one_time',
+      closedAttendanceDays: [],
+      registrationDeadline: source.registrationDeadline,
+      venue: source.venue,
+      maxParticipants: source.maxParticipants || 0,
+      registrationStatus: 'open',
+      workflowType: source.workflowType || 'standard',
+      eventStatus: 'upcoming',
+      isPublished: false,
+      isFeatured: false,
+      whatsappConfig: source.whatsappConfig
+        ? {
+            enabled: Boolean(source.whatsappConfig.enabled),
+            inviteLink: source.whatsappConfig.inviteLink || '',
+          }
+        : { enabled: false, inviteLink: '' },
+      emailConfig: source.emailConfig
+        ? {
+            enabled: Boolean(source.emailConfig.enabled),
+            includeQrPass: source.emailConfig.includeQrPass !== false,
+            includeReceiptPdf: source.emailConfig.includeReceiptPdf !== false,
+            customMessage: source.emailConfig.customMessage || '',
+          }
+        : { enabled: false, includeQrPass: true, includeReceiptPdf: true, customMessage: '' },
+      isPaid: Boolean(source.isPaid),
+      pricingCategories: Array.isArray(source.pricingCategories)
+        ? source.pricingCategories.map((c) => ({ ...c }))
+        : [],
+      registrationClosedMessage:
+        source.registrationClosedMessage || 'Registrations for this event are currently closed.',
+      formFields: Array.isArray(source.formFields)
+        ? source.formFields.map((f) => ({
+            ...f,
+            options: Array.isArray(f.options) ? [...f.options] : [],
+            allowedFileTypes: Array.isArray(f.allowedFileTypes) ? [...f.allowedFileTypes] : [],
+          }))
+        : [],
+    });
+
+    const [enriched] = await attachRegistrationCounts([cloned]);
+
+    res.status(201).json({
+      success: true,
+      message: 'Event cloned as draft. Review dates before publishing.',
+      data: {
+        event: enriched,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getEvents,
   getEventBySlugOrId,
   createEvent,
   updateEvent,
   deleteEvent,
+  cloneEvent,
 };

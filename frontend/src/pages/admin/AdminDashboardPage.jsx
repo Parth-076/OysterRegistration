@@ -8,6 +8,7 @@ import LoadingState from '../../components/common/LoadingState';
 import ErrorBanner from '../../components/common/ErrorBanner';
 import Badge from '../../components/common/Badge';
 import EmptyState from '../../components/common/EmptyState';
+import PaymentRevenuePanel from '../../components/admin/PaymentRevenuePanel';
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState(null);
@@ -176,6 +177,9 @@ export default function AdminDashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Revenue & Payment Reconciliation */}
+      <PaymentRevenuePanel title="Revenue & Payment Reconciliation (All Paid Events)" />
 
       {/* Recent Registrations Table */}
       <div className="bg-black border border-white/15 rounded-xl overflow-hidden">

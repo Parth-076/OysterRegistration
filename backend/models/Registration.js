@@ -108,6 +108,35 @@ const registrationSchema = new mongoose.Schema(
       default: 1,
       min: 1,
     },
+    teamGroupId: {
+      type: String,
+      default: '',
+      trim: true,
+      index: true,
+    },
+    memberNumber: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    isTeamMemberEntry: {
+      type: Boolean,
+      default: false,
+    },
+    teamMembers: {
+      type: [
+        new mongoose.Schema(
+          {
+            name: { type: String, default: '', trim: true, maxlength: 120 },
+            email: { type: String, default: '', lowercase: true, trim: true, maxlength: 160 },
+            prn: { type: String, default: '', trim: true, maxlength: 60 },
+            answers: { type: mongoose.Schema.Types.Mixed, default: {} },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     feeAmount: {
       type: Number,
       default: 0,
@@ -124,6 +153,11 @@ const registrationSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    razorpayOrderIds: {
+      type: [String],
+      default: [],
+      index: true,
+    },
     razorpayPaymentId: {
       type: String,
       default: '',
@@ -137,6 +171,15 @@ const registrationSchema = new mongoose.Schema(
     paidAt: {
       type: Date,
       default: null,
+    },
+    confirmationEmailSentAt: {
+      type: Date,
+      default: null,
+    },
+    confirmationEmailError: {
+      type: String,
+      default: '',
+      trim: true,
     },
     registeredAt: {
       type: Date,

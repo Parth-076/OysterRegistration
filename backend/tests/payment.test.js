@@ -134,7 +134,7 @@ describe('Payment API & Registration Guards (Mocked DB)', () => {
       ]
     );
 
-    assert.match(csv, /"Pricing Category","Entry Type","Team Size","Fee \(INR\)","Payment Status","Razorpay Payment ID"/);
-    assert.match(csv, /"Solo Pass","solo","1","199","paid","pay_Test999"/);
+    assert.match(csv, /"Pricing Category","Entry Type","Team Size","Team Members","Fee \(INR\)","Payment Status","Razorpay Payment ID"/);
+    assert.match(csv, /"Solo Pass","solo","1","","199","paid","pay_Test999"/);
   });
 });

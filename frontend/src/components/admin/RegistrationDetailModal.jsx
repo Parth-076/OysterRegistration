@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, FileText, Trash2, Check } from 'lucide-react';
+import { Download, ExternalLink, FileText, Mail, RefreshCw, Trash2, Check, Users } from 'lucide-react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
@@ -8,8 +8,11 @@ import ErrorBanner from '../common/ErrorBanner';
 import { formatDateTime } from '../../utils/dateUtils';
 import {
   deleteRegistration,
+  downloadAdminRegistrationReceipt,
+  resendConfirmationEmail,
   updateRegistrationStatus,
 } from '../../services/registrationService';
+import { syncPaymentWithRazorpay } from '../../services/paymentService';
 import { getErrorMessage } from '../../services/api';
 
 export default function RegistrationDetailModal({
@@ -23,7 +26,11 @@ export default function RegistrationDetailModal({
   const [status, setStatus] = useState(registration?.registrationStatus || 'confirmed');
   const [updating, setUpdating] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [confirmUnpaidOpen, setConfirmUnpaidOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+  const [syncingPayment, setSyncingPayment] = useState(false);
   const [error, setError] = useState('');
   const [savedMsg, setSavedMsg] = useState('');
 
@@ -69,12 +76,20 @@ export default function RegistrationDetailModal({
     }
   });
 
-  const handleStatusUpdate = async () => {
+  const isUnpaidConfirmAttempt =
+    Boolean(registration.isPaidRegistration) &&
+    registration.paymentStatus !== 'paid' &&
+    status === 'confirmed';
+
+  const commitStatusUpdate = async (confirmUnpaidOverride = false) => {
     setUpdating(true);
     setError('');
     setSavedMsg('');
     try {
-      const updated = await updateRegistrationStatus(registration._id, status);
+      const updated = await updateRegistrationStatus(registration._id, status, {
+        confirmUnpaidOverride,
+      });
+      setConfirmUnpaidOpen(false);
       setSavedMsg('Status updated.');
       if (onUpdated) onUpdated(updated);
     } catch (err) {
@@ -82,6 +97,14 @@ export default function RegistrationDetailModal({
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleStatusUpdate = () => {
+    if (isUnpaidConfirmAttempt) {
+      setConfirmUnpaidOpen(true);
+      return;
+    }
+    commitStatusUpdate(false);
   };
 
   const handleDelete = async () => {
@@ -96,6 +119,58 @@ export default function RegistrationDetailModal({
       setError(getErrorMessage(err));
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleResendEmail = async () => {
+    setResendingEmail(true);
+    setError('');
+    setSavedMsg('');
+    try {
+      const res = await resendConfirmationEmail(registration._id);
+      setSavedMsg(res.message || 'Confirmation email sent.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not resend confirmation email.'));
+    } finally {
+      setResendingEmail(false);
+    }
+  };
+
+  const handleDownloadReceipt = async () => {
+    setDownloadingReceipt(true);
+    setError('');
+    try {
+      const response = await downloadAdminRegistrationReceipt(registration._id);
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${registration.registrationCode || 'receipt'}-receipt.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not download receipt PDF.'));
+    } finally {
+      setDownloadingReceipt(false);
+    }
+  };
+
+  const handleSyncPayment = async () => {
+    setSyncingPayment(true);
+    setError('');
+    setSavedMsg('');
+    try {
+      const res = await syncPaymentWithRazorpay(registration._id);
+      setSavedMsg(res.message || 'Payment synced with Razorpay.');
+      if (onUpdated && res?.data?.registration) {
+        onUpdated(res.data.registration);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not verify payment with Razorpay.'));
+    } finally {
+      setSyncingPayment(false);
     }
   };
 
@@ -214,12 +289,46 @@ export default function RegistrationDetailModal({
                 </div>
               </>
             )}
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <div className="text-xs text-white/65">
+                <span className="uppercase tracking-wider text-[10px] mr-2 text-white/50">Confirmation Mail:</span>
+                {registration.confirmationEmailSentAt ? (
+                  <span className="text-emerald-300">Sent {formatDateTime(registration.confirmationEmailSentAt)}</span>
+                ) : registration.confirmationEmailError ? (
+                  <span className="text-amber-300">{registration.confirmationEmailError}</span>
+                ) : (
+                  <span className="text-white/45">Not sent yet</span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {registration.isPaidRegistration &&
+                  registration.razorpayOrderId &&
+                  registration.paymentStatus !== 'paid' && (
+                    <Button size="sm" variant="primary" onClick={handleSyncPayment} loading={syncingPayment}>
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Verify with Razorpay
+                    </Button>
+                  )}
+                <Button size="sm" variant="secondary" onClick={handleDownloadReceipt} loading={downloadingReceipt}>
+                  <Download className="h-3.5 w-3.5" />
+                  Receipt PDF
+                </Button>
+                {registration.email && (
+                  <Button size="sm" variant="secondary" onClick={handleResendEmail} loading={resendingEmail}>
+                    <Mail className="h-3.5 w-3.5" />
+                    Resend Email
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Dynamic Submitted Form Answers */}
           <div>
             <h3 className="text-xs font-mono uppercase tracking-widest text-white/60 mb-3">
-              Submitted Form Responses
+              {Array.isArray(registration.teamMembers) && registration.teamMembers.length > 0
+                ? 'Member 1 (Team Leader) — Submitted Form Responses'
+                : 'Submitted Form Responses'}
             </h3>
 
             {dynamicEntries.length === 0 ? (
@@ -244,6 +353,52 @@ export default function RegistrationDetailModal({
               </div>
             )}
           </div>
+
+          {Array.isArray(registration.teamMembers) &&
+            registration.teamMembers.length > 0 &&
+            registration.teamMembers.map((m, idx) => {
+              const memberAnswers = m.answers && typeof m.answers === 'object' ? m.answers : null;
+              const memberEntries =
+                memberAnswers && Object.keys(memberAnswers).length > 0
+                  ? fieldsSource.map((field) => ({
+                      fieldId: field.fieldId,
+                      label: field.label,
+                      type: field.type,
+                      value: memberAnswers[field.fieldId],
+                      file: null,
+                    }))
+                  : [
+                      { fieldId: 'name', label: 'Full Name', type: 'text', value: m.name, file: null },
+                      { fieldId: 'prn', label: 'PRN', type: 'text', value: m.prn, file: null },
+                      { fieldId: 'email', label: 'Email', type: 'email', value: m.email, file: null },
+                    ];
+
+              return (
+                <div key={`${m.email || m.name}-${idx}`}>
+                  <h3 className="text-xs font-mono uppercase tracking-widest text-orange-400 mb-3 flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 text-orange-500" />
+                    Member {idx + 2} — Submitted Form Responses
+                  </h3>
+                  <div className="divide-y divide-white/10 border border-white/15 rounded-xl overflow-hidden bg-black">
+                    {memberEntries.map((entry) => (
+                      <div key={entry.fieldId} className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div className="sm:col-span-5">
+                          <span className="block text-xs font-semibold text-white/90">
+                            {entry.label}
+                          </span>
+                          <span className="text-[10px] font-mono uppercase text-white/45">
+                            {entry.type}
+                          </span>
+                        </div>
+                        <div className="sm:col-span-7 text-sm text-white">
+                          {renderAnswerValue(entry)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
 
           {/* Status Update & Delete */}
           <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -290,6 +445,16 @@ export default function RegistrationDetailModal({
         message={`Permanently remove ${registration.studentName}'s registration (${registration.registrationCode})? This cannot be undone.`}
         confirmLabel="Delete Registration"
         loading={deleting}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmUnpaidOpen}
+        onClose={() => setConfirmUnpaidOpen(false)}
+        onConfirm={() => commitStatusUpdate(true)}
+        title="Confirm Unpaid Registration?"
+        message={`${registration.studentName} has not completed payment (current status: ${registration.paymentStatus || 'pending'}). Consider clicking "Verify with Razorpay" first. Override and mark registration as Confirmed anyway?`}
+        confirmLabel="Override & Confirm"
+        loading={updating}
       />
     </>
   );

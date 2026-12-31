@@ -129,7 +129,15 @@ const buildRegistrationsCsv = (event, registrations) => {
   ];
 
   const paymentHeaders = event.isPaid
-    ? ['Pricing Category', 'Entry Type', 'Team Size', 'Fee (INR)', 'Payment Status', 'Razorpay Payment ID']
+    ? [
+        'Pricing Category',
+        'Entry Type',
+        'Team Size',
+        'Team Members',
+        'Fee (INR)',
+        'Payment Status',
+        'Razorpay Payment ID',
+      ]
     : [];
 
   const dynamicHeaders = formFields.map((f) => f.label);
@@ -154,6 +162,9 @@ const buildRegistrationsCsv = (event, registrations) => {
           reg.pricingCategoryName || '',
           reg.entryType || '',
           reg.teamSize ?? 1,
+          (Array.isArray(reg.teamMembers) ? reg.teamMembers : [])
+            .map((m) => `${m.name || ''} (${m.prn || '—'}, ${m.email || ''})`.trim())
+            .join('; '),
           reg.feeAmount ?? 0,
           reg.paymentStatus || '',
           reg.razorpayPaymentId || '',

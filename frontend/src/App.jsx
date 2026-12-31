@@ -9,6 +9,7 @@ import HomePage from './pages/public/HomePage';
 import AboutUsPage from './pages/public/AboutUsPage';
 import EventDetailsPage from './pages/public/EventDetailsPage';
 import EventRegisterPage from './pages/public/EventRegisterPage';
+import MyPassPage from './pages/public/MyPassPage';
 import PanelPortalPage from './pages/public/PanelPortalPage';
 
 import AdminLoginPage from './pages/admin/AdminLoginPage';
@@ -18,6 +19,7 @@ import AdminEventEditorPage from './pages/admin/AdminEventEditorPage';
 import AdminEventManagePage from './pages/admin/AdminEventManagePage';
 import AdminRegistrationsPage from './pages/admin/AdminRegistrationsPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
+import AdminQuickScanPage from './pages/admin/AdminQuickScanPage';
 
 export default function App() {
   return (
@@ -30,10 +32,11 @@ export default function App() {
             <Route path="/events/:slug" element={<EventDetailsPage />} />
           </Route>
 
-          {/* Standalone Club-Themed Pages (deep black, no Apex Society header/footer) */}
+          {/* Standalone Club-Themed Pages (deep black, no Oyster Kode Club header/footer) */}
           <Route path="/about" element={<AboutUsPage />} />
           <Route path="/why-join-us" element={<AboutUsPage />} />
           <Route path="/events/:slug/register" element={<EventRegisterPage />} />
+          <Route path="/my-pass" element={<MyPassPage />} />
 
           {/* Admin Authentication */}
           <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -52,6 +55,7 @@ export default function App() {
             <Route path="events/new" element={<AdminEventEditorPage />} />
             <Route path="events/:id" element={<AdminEventManagePage />} />
             <Route path="events/:id/edit" element={<AdminEventEditorPage />} />
+            <Route path="scan" element={<AdminQuickScanPage />} />
             <Route path="registrations" element={<AdminRegistrationsPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>

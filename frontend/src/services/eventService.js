@@ -25,6 +25,11 @@ export const deleteEvent = async (id) => {
   return data;
 };
 
+export const cloneEvent = async (id) => {
+  const { data } = await api.post(`/events/${id}/clone`);
+  return data.data.event;
+};
+
 export const uploadBannerImage = async (file) => {
   const formData = new FormData();
   formData.append('banner', file);

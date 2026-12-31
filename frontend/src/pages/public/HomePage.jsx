@@ -107,6 +107,9 @@ export default function HomePage() {
           <Link to="/about" className={`${styles.btn} ${styles.btnOutline}`}>
             About Us
           </Link>
+          <Link to="/my-pass" className={`${styles.btn} ${styles.btnOutline}`}>
+            My Pass
+          </Link>
         </div>
 
         <div className={styles.socialBar} aria-label="Social media links">

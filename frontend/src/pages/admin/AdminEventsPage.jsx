@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -8,8 +8,9 @@ import {
   Trash2,
   ExternalLink,
   Calendar,
+  Copy,
 } from 'lucide-react';
-import { deleteEvent, fetchEvents } from '../../services/eventService';
+import { cloneEvent, deleteEvent, fetchEvents } from '../../services/eventService';
 import { fetchEventRecruitment } from '../../services/recruitmentService';
 import { getErrorMessage } from '../../services/api';
 import { formatDate } from '../../utils/dateUtils';
@@ -22,6 +23,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import InterviewPanelsModal from '../../components/admin/InterviewPanelsModal';
 
 export default function AdminEventsPage() {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -30,6 +32,7 @@ export default function AdminEventsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [cloningId, setCloningId] = useState('');
 
   // Interview Panels modal state
   const [panelsModalOpen, setPanelsModalOpen] = useState(false);
@@ -111,6 +114,19 @@ export default function AdminEventsPage() {
       setError(getErrorMessage(err));
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleCloneEvent = async (evt) => {
+    setCloningId(evt._id);
+    setError('');
+    try {
+      const cloned = await cloneEvent(evt._id);
+      navigate(`/admin/events/${cloned._id}/edit`);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to clone event.'));
+    } finally {
+      setCloningId('');
     }
   };
 
@@ -278,6 +294,16 @@ export default function AdminEventsPage() {
                           <Edit3 className="h-3.5 w-3.5" />
                           Edit
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleCloneEvent(event)}
+                          disabled={cloningId === event._id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-white/20 rounded-lg hover:border-orange-500 hover:text-orange-400 text-white bg-black cursor-pointer disabled:opacity-50"
+                          title="Clone event as draft"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          {cloningId === event._id ? 'Cloning...' : 'Clone'}
+                        </button>
                         {event.isPublished && (
                           <Link
                             to={`/events/${event.slug}`}

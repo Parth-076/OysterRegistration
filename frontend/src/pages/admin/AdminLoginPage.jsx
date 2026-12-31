@@ -83,7 +83,7 @@ export default function AdminLoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@club.edu"
+                placeholder="oysterkode@ritindia.edu"
                 className="w-full px-3.5 py-2.5 text-sm border border-white/20 rounded-lg bg-black text-white placeholder:text-white/35 focus:outline-none focus:border-orange-500"
                 required
               />

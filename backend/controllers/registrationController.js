@@ -8,6 +8,8 @@ const {
 } = require('../services/formValidationService');
 const { uploadBufferToCloudinary, deleteFromCloudinary } = require('../services/cloudinaryService');
 const { buildRegistrationsCsv } = require('../utils/csvExport');
+const { sendConfirmationEmail, triggerConfirmationEmailAsync } = require('../services/emailService');
+const { generateReceiptPdfBuffer } = require('../services/receiptPdfService');
 
 const findEventByIdOrSlug = async (idOrSlug) => {
   if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
@@ -37,6 +39,176 @@ const parseAnswersPayload = (req) => {
   return direct;
 };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const parseAndValidateTeamMembers = (
+  rawTeamMembers,
+  requiredAdditionalCount,
+  leaderEmail = '',
+  formFields = null
+) => {
+  let list = [];
+  if (rawTeamMembers !== undefined && rawTeamMembers !== null && rawTeamMembers !== '') {
+    if (typeof rawTeamMembers === 'string') {
+      try {
+        list = JSON.parse(rawTeamMembers);
+      } catch {
+        throw new AppError('Invalid JSON format in teamMembers payload.', 400);
+      }
+    } else if (Array.isArray(rawTeamMembers)) {
+      list = rawTeamMembers;
+    }
+  }
+
+  if (!Array.isArray(list) || list.length !== requiredAdditionalCount) {
+    throw new AppError(
+      `Please provide details for all ${requiredAdditionalCount} additional teammate${requiredAdditionalCount === 1 ? '' : 's'}.`,
+      400
+    );
+  }
+
+  const hasFormFields = Array.isArray(formFields) && formFields.length > 0;
+  const hasEmailField = hasFormFields
+    ? formFields.some((f) => f.type === 'email' || /email/i.test(f.label || ''))
+    : true;
+  const hasPrnField = hasFormFields
+    ? formFields.some((f) => /\bprn\b|roll\s*no|enrollment|student\s*id/i.test(f.label || ''))
+    : true;
+
+  const seenEmails = new Set();
+  if (leaderEmail) seenEmails.add(String(leaderEmail).toLowerCase().trim());
+
+  const sanitized = [];
+  for (let i = 0; i < list.length; i += 1) {
+    const m = list[i] || {};
+    const label = `Member #${i + 2}`;
+    const memberAnswers = m.answers && typeof m.answers === 'object' ? m.answers : {};
+
+    let name = String(m.name || '').trim();
+    let email = String(m.email || '').toLowerCase().trim();
+    let prn = String(m.prn || '').trim();
+
+    if (hasFormFields) {
+      const identity = extractIdentityFields(formFields, memberAnswers);
+      if (!name && identity.studentName && identity.studentName !== 'Participant') {
+        name = String(identity.studentName).trim();
+      }
+      if (!email && identity.email) {
+        email = String(identity.email).toLowerCase().trim();
+      }
+      if (!prn) {
+        const prnField = formFields.find((f) =>
+          /\bprn\b|roll\s*no|enrollment|student\s*id/i.test(f.label || '')
+        );
+        if (prnField && memberAnswers[prnField.fieldId] !== undefined) {
+          prn = String(memberAnswers[prnField.fieldId]).trim();
+        }
+      }
+    }
+
+    if (!name) {
+      throw new AppError(`${label}: Name is required.`, 400);
+    }
+    if (hasEmailField) {
+      if (!email || !EMAIL_REGEX.test(email)) {
+        throw new AppError(`${label}: A valid email address is required.`, 400);
+      }
+      if (seenEmails.has(email)) {
+        throw new AppError(`${label}: Duplicate email (${email}) in team members.`, 400);
+      }
+      seenEmails.add(email);
+    } else if (email) {
+      if (!EMAIL_REGEX.test(email)) {
+        throw new AppError(`${label}: A valid email address is required.`, 400);
+      }
+      if (seenEmails.has(email)) {
+        throw new AppError(`${label}: Duplicate email (${email}) in team members.`, 400);
+      }
+      seenEmails.add(email);
+    }
+    if (hasPrnField && !prn) {
+      throw new AppError(`${label}: PRN is required.`, 400);
+    }
+
+    sanitized.push({
+      name,
+      email,
+      prn,
+      ...(Object.keys(memberAnswers).length > 0 ? { answers: memberAnswers } : {}),
+    });
+  }
+
+  return sanitized;
+};
+
+const syncTeamMemberRegistrations = async ({ leaderReg, event }) => {
+  if (!leaderReg || leaderReg.isTeamMemberEntry) return [];
+  const members = Array.isArray(leaderReg.teamMembers) ? leaderReg.teamMembers : [];
+  if (members.length === 0) return [];
+
+  if (!leaderReg.teamGroupId) {
+    const suffix = Math.random().toString(36).substring(2, 7).toUpperCase();
+    const year = new Date().getFullYear();
+    leaderReg.teamGroupId = `TEAM-${year}-${suffix}`;
+    leaderReg.memberNumber = 1;
+    if (typeof leaderReg.save === 'function') {
+      await leaderReg.save();
+    }
+  }
+
+  const createdChildren = [];
+  for (let i = 0; i < members.length; i += 1) {
+    const m = members[i] || {};
+    const memberNumber = i + 2;
+
+    const existing = await Registration.findOne({
+      eventId: event._id,
+      teamGroupId: leaderReg.teamGroupId,
+      memberNumber,
+    })
+      .select('_id')
+      .lean();
+    if (existing) continue;
+
+    // Avoid duplicate email crash if member email already registered independently
+    const memberEmail = String(m.email || '').toLowerCase().trim();
+    if (memberEmail) {
+      const dupEmail = await Registration.findOne({ eventId: event._id, email: memberEmail })
+        .select('_id')
+        .lean();
+      if (dupEmail) continue;
+    }
+
+    const child = await Registration.create({
+      eventId: event._id,
+      studentName: String(m.name || `Member ${memberNumber}`).trim(),
+      email: memberEmail,
+      answers: m.answers && typeof m.answers === 'object' ? m.answers : {},
+      fieldSnapshots: leaderReg.fieldSnapshots || [],
+      uploadedFiles: [],
+      registrationStatus: 'confirmed',
+      isPaidRegistration: Boolean(leaderReg.isPaidRegistration),
+      pricingCategoryId: leaderReg.pricingCategoryId || '',
+      pricingCategoryName: leaderReg.pricingCategoryName || '',
+      entryType: leaderReg.entryType || '',
+      teamSize: leaderReg.teamSize || members.length + 1,
+      teamGroupId: leaderReg.teamGroupId,
+      memberNumber,
+      isTeamMemberEntry: true,
+      feeAmount: 0,
+      paymentStatus: leaderReg.paymentStatus || 'not_required',
+      razorpayOrderId: leaderReg.razorpayOrderId || '',
+      razorpayOrderIds: [],
+      razorpayPaymentId: leaderReg.razorpayPaymentId || '',
+      paidAt: leaderReg.paidAt || null,
+      registeredAt: leaderReg.registeredAt || new Date(),
+    });
+    createdChildren.push(child);
+  }
+
+  return createdChildren;
+};
+
 const formatRegistrationResponse = (registration, event) => ({
   _id: registration._id,
   registrationCode: registration.registrationCode,
@@ -48,11 +220,17 @@ const formatRegistrationResponse = (registration, event) => ({
   pricingCategoryName: registration.pricingCategoryName,
   entryType: registration.entryType,
   teamSize: registration.teamSize,
+  teamGroupId: registration.teamGroupId || '',
+  memberNumber: registration.memberNumber || 1,
+  isTeamMemberEntry: Boolean(registration.isTeamMemberEntry),
+  teamMembers: Array.isArray(registration.teamMembers) ? registration.teamMembers : [],
   feeAmount: registration.feeAmount,
   paymentStatus: registration.paymentStatus,
   razorpayOrderId: registration.razorpayOrderId,
   razorpayPaymentId: registration.razorpayPaymentId,
   paidAt: registration.paidAt,
+  confirmationEmailSentAt: registration.confirmationEmailSentAt || null,
+  confirmationEmailError: registration.confirmationEmailError || '',
   answers: registration.answers,
   uploadedFiles: registration.uploadedFiles,
   event: {
@@ -61,6 +239,7 @@ const formatRegistrationResponse = (registration, event) => ({
     slug: event.slug,
     eventDate: event.eventDate,
     venue: event.venue,
+    emailConfig: { enabled: Boolean(event.emailConfig?.enabled) },
     whatsappConfig:
       event.whatsappConfig?.enabled && event.whatsappConfig?.inviteLink
         ? { enabled: true, inviteLink: event.whatsappConfig.inviteLink }
@@ -132,6 +311,7 @@ const prepareRegistrationSubmission = async (req, { allowPendingRetry = false } 
   let pricingCategoryName = '';
   let entryType = '';
   let teamSize = 1;
+  let teamMembers = [];
   let feeAmount = 0;
 
   if (event.isPaid && Array.isArray(event.pricingCategories) && event.pricingCategories.length > 0) {
@@ -160,6 +340,15 @@ const prepareRegistrationSubmission = async (req, { allowPendingRetry = false } 
         );
       }
       teamSize = requestedSize;
+    }
+
+    if (teamSize > 1) {
+      teamMembers = parseAndValidateTeamMembers(
+        req.body?.teamMembers,
+        teamSize - 1,
+        email,
+        event.formFields
+      );
     }
   }
 
@@ -202,6 +391,7 @@ const prepareRegistrationSubmission = async (req, { allowPendingRetry = false } 
     pricingCategoryName,
     entryType,
     teamSize,
+    teamMembers,
     feeAmount,
     existingPendingRegistration,
   };
@@ -222,6 +412,7 @@ const registerForEvent = async (req, res, next) => {
       pricingCategoryName,
       entryType,
       teamSize,
+      teamMembers,
       feeAmount,
     } = prepared;
 
@@ -244,9 +435,16 @@ const registerForEvent = async (req, res, next) => {
       pricingCategoryName,
       entryType,
       teamSize,
+      teamMembers,
       feeAmount,
       paymentStatus: 'not_required',
     });
+
+    if (teamMembers.length > 0) {
+      await syncTeamMemberRegistrations({ leaderReg: registration, event });
+    }
+
+    triggerConfirmationEmailAsync({ registration, event });
 
     res.status(201).json({
       success: true,
@@ -353,7 +551,9 @@ const getEventRegistrations = async (req, res, next) => {
       .lean();
     const stats = {
       total: allForStats.length,
-      active: allForStats.filter((r) => r.registrationStatus !== 'cancelled').length,
+      active: allForStats.filter(
+        (r) => r.registrationStatus !== 'cancelled' && r.registrationStatus !== 'pending'
+      ).length,
       confirmed: allForStats.filter((r) => r.registrationStatus === 'confirmed').length,
       pending: allForStats.filter((r) => r.registrationStatus === 'pending').length,
       waitlisted: allForStats.filter((r) => r.registrationStatus === 'waitlisted').length,
@@ -489,7 +689,7 @@ const getRegistrationById = async (req, res, next) => {
 
 const updateRegistrationStatus = async (req, res, next) => {
   try {
-    const { registrationStatus } = req.body;
+    const { registrationStatus, confirmUnpaidOverride = false } = req.body;
     const allowed = ['confirmed', 'pending', 'waitlisted', 'cancelled'];
 
     if (!registrationStatus || !allowed.includes(registrationStatus)) {
@@ -498,15 +698,28 @@ const updateRegistrationStatus = async (req, res, next) => {
       );
     }
 
-    const registration = await Registration.findByIdAndUpdate(
-      req.params.id,
-      { registrationStatus },
-      { new: true, runValidators: true }
-    ).populate('eventId', 'title slug eventDate venue formFields');
-
-    if (!registration) {
+    const existing = await Registration.findById(req.params.id);
+    if (!existing) {
       return next(new AppError('Registration not found.', 404));
     }
+
+    if (
+      existing.isPaidRegistration &&
+      existing.paymentStatus !== 'paid' &&
+      registrationStatus === 'confirmed' &&
+      confirmUnpaidOverride !== true
+    ) {
+      return next(
+        new AppError(
+          `Cannot confirm unpaid registration (payment status: ${existing.paymentStatus || 'pending'}). Verify payment with Razorpay first or explicitly confirm manual override.`,
+          400
+        )
+      );
+    }
+
+    existing.registrationStatus = registrationStatus;
+    await existing.save();
+    const registration = await existing.populate('eventId', 'title slug eventDate venue formFields');
 
     res.status(200).json({
       success: true,
@@ -544,9 +757,112 @@ const deleteRegistration = async (req, res, next) => {
   }
 };
 
+const findRegistrationByEmailAndCode = async (rawEmail, rawCode) => {
+  const email = String(rawEmail || '').toLowerCase().trim();
+  const registrationCode = String(rawCode || '').toUpperCase().trim();
+
+  if (!email || !registrationCode) {
+    throw new AppError('Please enter both your email address and Registration ID.', 400);
+  }
+
+  const registration = await Registration.findOne({ email, registrationCode });
+  if (!registration) {
+    throw new AppError('No registration found matching that email and Registration ID.', 404);
+  }
+
+  const event = await Event.findById(registration.eventId);
+  if (!event) {
+    throw new AppError('Associated event was not found.', 404);
+  }
+
+  return { registration, event };
+};
+
+const lookupRegistrationPass = async (req, res, next) => {
+  try {
+    const { email, registrationCode } = req.body || {};
+    const { registration, event } = await findRegistrationByEmailAndCode(email, registrationCode);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        registration: formatRegistrationResponse(registration, event),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const downloadRegistrationReceipt = async (req, res, next) => {
+  try {
+    const { email, registrationCode } = req.query || {};
+    const { registration, event } = await findRegistrationByEmailAndCode(email, registrationCode);
+
+    const pdfBuffer = await generateReceiptPdfBuffer({ registration, event });
+    const filename = `${registration.registrationCode || 'receipt'}-receipt.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const downloadAdminRegistrationReceipt = async (req, res, next) => {
+  try {
+    const registration = await Registration.findById(req.params.id);
+    if (!registration) {
+      return next(new AppError('Registration not found.', 404));
+    }
+    const event = await Event.findById(registration.eventId);
+    if (!event) {
+      return next(new AppError('Associated event not found.', 404));
+    }
+
+    const pdfBuffer = await generateReceiptPdfBuffer({ registration, event });
+    const filename = `${registration.registrationCode || 'receipt'}-receipt.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const resendConfirmationEmail = async (req, res, next) => {
+  try {
+    const registration = await Registration.findById(req.params.id);
+    if (!registration) {
+      return next(new AppError('Registration not found.', 404));
+    }
+    const event = await Event.findById(registration.eventId);
+    if (!event) {
+      return next(new AppError('Associated event not found.', 404));
+    }
+
+    const result = await sendConfirmationEmail({ registration, event, force: true });
+    if (!result.sent) {
+      return next(
+        new AppError(result.error || result.reason || 'Could not send confirmation email.', 400)
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Confirmation email sent to ${registration.email}.`,
+      data: { sentAt: result.sentAt },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   prepareRegistrationSubmission,
   formatRegistrationResponse,
+  syncTeamMemberRegistrations,
+  parseAndValidateTeamMembers,
   registerForEvent,
   getEventRegistrations,
   exportEventRegistrationsCsv,
@@ -554,4 +870,8 @@ module.exports = {
   getRegistrationById,
   updateRegistrationStatus,
   deleteRegistration,
+  lookupRegistrationPass,
+  downloadRegistrationReceipt,
+  downloadAdminRegistrationReceipt,
+  resendConfirmationEmail,
 };

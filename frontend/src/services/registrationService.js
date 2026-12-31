@@ -78,12 +78,39 @@ export const fetchRegistrationById = async (id) => {
   return data.data.registration;
 };
 
-export const updateRegistrationStatus = async (id, registrationStatus) => {
-  const { data } = await api.put(`/registrations/${id}`, { registrationStatus });
+export const updateRegistrationStatus = async (id, registrationStatus, options = {}) => {
+  const payload = { registrationStatus };
+  if (options.confirmUnpaidOverride) {
+    payload.confirmUnpaidOverride = true;
+  }
+  const { data } = await api.put(`/registrations/${id}`, payload);
   return data.data.registration;
 };
 
 export const deleteRegistration = async (id) => {
   const { data } = await api.delete(`/registrations/${id}`);
+  return data;
+};
+
+export const lookupRegistrationPass = async ({ email, registrationCode }) => {
+  const { data } = await api.post('/registrations/lookup', { email, registrationCode });
+  return data.data.registration;
+};
+
+export const downloadRegistrationReceipt = async ({ email, registrationCode }) => {
+  return api.get('/registrations/receipt', {
+    params: { email, registrationCode },
+    responseType: 'blob',
+  });
+};
+
+export const downloadAdminRegistrationReceipt = async (id) => {
+  return api.get(`/registrations/${id}/receipt`, {
+    responseType: 'blob',
+  });
+};
+
+export const resendConfirmationEmail = async (id) => {
+  const { data } = await api.post(`/registrations/${id}/resend-email`);
   return data;
 };

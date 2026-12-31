@@ -768,6 +768,7 @@ export default function PanelPortalPage() {
         onClose={() => setProfileCandidate(null)}
         candidate={profileCandidate}
         formFields={eventInfo?.formFields || []}
+        mode="form_only"
       />
     </div>
   );

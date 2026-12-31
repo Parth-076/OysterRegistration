@@ -6,6 +6,7 @@ import {
   Eye,
   FileText,
   Lock,
+  Mail,
   MapPin,
   MessageCircle,
   Plus,
@@ -105,6 +106,12 @@ export default function AdminEventEditorPage() {
       enabled: false,
       inviteLink: '',
     },
+    emailConfig: {
+      enabled: false,
+      includeQrPass: true,
+      includeReceiptPdf: true,
+      customMessage: '',
+    },
     isPaid: false,
     pricingCategories: [],
     registrationClosedMessage: 'Registrations for this event are currently closed.',
@@ -146,11 +153,17 @@ export default function AdminEventEditorPage() {
             enabled: Boolean(evt.whatsappConfig?.enabled),
             inviteLink: evt.whatsappConfig?.inviteLink || '',
           },
+          emailConfig: {
+            enabled: Boolean(evt.emailConfig?.enabled),
+            includeQrPass: evt.emailConfig?.includeQrPass !== false,
+            includeReceiptPdf: evt.emailConfig?.includeReceiptPdf !== false,
+            customMessage: evt.emailConfig?.customMessage || '',
+          },
           isPaid: Boolean(evt.isPaid),
           pricingCategories: Array.isArray(evt.pricingCategories)
             ? evt.pricingCategories.map((c, idx) => ({
                 categoryId: c.categoryId || `cat_${idx + 1}`,
-                entryType: c.entryType === 'team' ? 'team' : 'solo',
+                entryType: ['solo', 'duo', 'team'].includes(c.entryType) ? c.entryType : 'solo',
                 name: c.name || '',
                 minTeamSize: c.minTeamSize ?? 2,
                 maxTeamSize: c.maxTeamSize ?? 4,
@@ -1097,12 +1110,104 @@ export default function AdminEventEditorPage() {
             )}
           </div>
 
-          {/* C. Registration Closed Message Configuration */}
+          {/* C. Automated Confirmation Email Configuration */}
+          <div className="bg-black border border-white/15 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-orange-500" />
+                  C. Confirmation Email Configuration
+                </h2>
+                <p className="text-xs text-white/60 mt-0.5">
+                  Automatically email confirmed participants their Registration ID, embedded QR pass, Receipt PDF, and WhatsApp link.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formState.emailConfig?.enabled)}
+                  onChange={(e) =>
+                    setFormState((p) => ({
+                      ...p,
+                      emailConfig: { ...p.emailConfig, enabled: e.target.checked },
+                    }))
+                  }
+                  className="accent-orange-500 h-4 w-4"
+                />
+                <span className="text-xs font-semibold text-white">
+                  {formState.emailConfig?.enabled ? 'Enabled' : 'Disabled'}
+                </span>
+              </label>
+            </div>
+
+            {formState.emailConfig?.enabled && (
+              <div className="space-y-4 pt-2 border-t border-white/10">
+                <div className="flex flex-wrap gap-6">
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-white/85 select-none">
+                    <input
+                      type="checkbox"
+                      checked={formState.emailConfig.includeQrPass !== false}
+                      onChange={(e) =>
+                        setFormState((p) => ({
+                          ...p,
+                          emailConfig: { ...p.emailConfig, includeQrPass: e.target.checked },
+                        }))
+                      }
+                      className="accent-orange-500 h-4 w-4"
+                    />
+                    Include Embedded QR Pass Image
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-white/85 select-none">
+                    <input
+                      type="checkbox"
+                      checked={formState.emailConfig.includeReceiptPdf !== false}
+                      onChange={(e) =>
+                        setFormState((p) => ({
+                          ...p,
+                          emailConfig: { ...p.emailConfig, includeReceiptPdf: e.target.checked },
+                        }))
+                      }
+                      className="accent-orange-500 h-4 w-4"
+                    />
+                    Attach Receipt PDF
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-white/80 mb-1.5">
+                    Custom Email Note (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={formState.emailConfig.customMessage || ''}
+                    onChange={(e) =>
+                      setFormState((p) => ({
+                        ...p,
+                        emailConfig: { ...p.emailConfig, customMessage: e.target.value },
+                      }))
+                    }
+                    placeholder="e.g. Please bring your college ID card and laptop charger. Reporting time is 9:00 AM."
+                    className="w-full px-3.5 py-2.5 text-sm border border-white/20 bg-black text-white placeholder:text-white/40 rounded-lg focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <p className="text-[11px] text-white/50">
+                  Requires SMTP credentials (<code className="font-mono text-orange-400">SMTP_HOST</code>,{' '}
+                  <code className="font-mono text-orange-400">SMTP_USER</code>,{' '}
+                  <code className="font-mono text-orange-400">SMTP_PASS</code>) configured in{' '}
+                  <code className="font-mono">backend/.env</code>. Registration still succeeds cleanly if SMTP is not set up yet.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* D. Registration Closed Message Configuration */}
           <div className="bg-black border border-white/15 rounded-xl p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Lock className="h-4 w-4 text-orange-500" />
-                C. Registration Closed Configuration
+                D. Registration Closed Configuration
               </h2>
               <p className="text-xs text-white/60 mt-0.5">
                 Customize the message shown to students when registration for this event is closed.

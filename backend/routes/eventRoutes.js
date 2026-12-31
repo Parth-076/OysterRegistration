@@ -5,6 +5,7 @@ const {
   createEvent,
   updateEvent,
   deleteEvent,
+  cloneEvent,
 } = require('../controllers/eventController');
 const {
   registerForEvent,
@@ -21,6 +22,7 @@ router.get('/:slug', getEventBySlugOrId);
 
 router.post('/', protect, requireAdminRole('admin', 'superadmin'), uploadBanner.single('bannerFile'), createEvent);
 router.put('/:id', protect, requireAdminRole('admin', 'superadmin'), uploadBanner.single('bannerFile'), updateEvent);
+router.post('/:id/clone', protect, requireAdminRole('admin', 'superadmin'), cloneEvent);
 router.delete('/:id', protect, requireAdminRole('admin', 'superadmin'), deleteEvent);
 
 // Event registrations
