@@ -1,33 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, QrCode } from 'lucide-react';
+import { Download, QrCode, Users } from 'lucide-react';
 
-export default function RegistrationQrPass({
-  registration,
-  event,
-  showDownloadQr = true,
-  onDownloadReceipt = null,
-  downloadingReceipt = false,
-}) {
+function SingleQrCanvas({ member, event, size = 200, onCanvasReady }) {
   const canvasRef = useRef(null);
-  const [ready, setReady] = useState(false);
+  const onCanvasReadyRef = useRef(onCanvasReady);
+  onCanvasReadyRef.current = onCanvasReady;
 
   useEffect(() => {
-    if (!registration?._id || !event?._id || !canvasRef.current) return;
+    if (!member?._id || !event?._id || !canvasRef.current) return;
     let cancelled = false;
 
     const payload = JSON.stringify({
       t: 'OKC_PASS',
-      rid: registration._id,
-      rc: registration.registrationCode,
+      rid: member._id,
+      rc: member.registrationCode,
       eid: event._id,
-      n: registration.studentName || '',
-      e: registration.email || '',
+      n: member.studentName || '',
+      e: member.email || '',
     });
 
     const drawQrWithLogo = async () => {
       const canvas = canvasRef.current;
-      const size = 240;
 
       await QRCode.toCanvas(canvas, payload, {
         width: size,
@@ -43,7 +37,7 @@ export default function RegistrationQrPass({
 
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        setReady(true);
+        if (onCanvasReadyRef.current) onCanvasReadyRef.current(canvas);
         return;
       }
 
@@ -58,7 +52,6 @@ export default function RegistrationQrPass({
         const y = Math.round((size - totalBox) / 2);
         const radius = 12;
 
-        // Draw subtle rounded white backing so the logo blends cleanly into the QR
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(x + radius, y);
@@ -81,10 +74,10 @@ export default function RegistrationQrPass({
         ctx.clip();
         ctx.drawImage(img, x + pad, y + pad, logoBoxSize, logoBoxSize);
         ctx.restore();
-        setReady(true);
+        if (onCanvasReadyRef.current) onCanvasReadyRef.current(canvas);
       };
       img.onerror = () => {
-        if (!cancelled) setReady(true);
+        if (!cancelled && onCanvasReadyRef.current) onCanvasReadyRef.current(canvas);
       };
       img.src = '/logo4.png';
     };
@@ -94,22 +87,115 @@ export default function RegistrationQrPass({
     return () => {
       cancelled = true;
     };
-  }, [registration, event]);
+  }, [member?._id, member?.registrationCode, member?.studentName, member?.email, event?._id, size]);
 
-  const handleDownload = () => {
-    if (!canvasRef.current) return;
-    const url = canvasRef.current.toDataURL('image/png');
+  return (
+    <div className="p-2.5 rounded-2xl bg-white shadow-lg shrink-0 inline-block">
+      <canvas ref={canvasRef} className="block rounded-lg" />
+    </div>
+  );
+}
+
+export default function RegistrationQrPass({
+  registration,
+  event,
+  showDownloadQr = true,
+  onDownloadReceipt = null,
+  downloadingReceipt = false,
+}) {
+  const [singleCanvas, setSingleCanvas] = useState(null);
+  const [teamCanvases, setTeamCanvases] = useState({});
+
+  const teamMembersList =
+    Array.isArray(registration?.teamRegistrations) && registration.teamRegistrations.length > 1
+      ? registration.teamRegistrations
+      : null;
+
+  const handleDownloadCanvas = (canvas, code) => {
+    if (!canvas) return;
+    const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${registration.registrationCode || 'event-pass'}-qr.png`;
+    a.download = `${code || 'event-pass'}-qr.png`;
     a.click();
   };
 
+  if (teamMembersList) {
+    return (
+      <div className="bg-[#1c1c21] border border-white/10 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#f5a623]">
+              <Users className="h-3.5 w-3.5" />
+              Individual Entry QR Passes ({teamMembersList.length} members)
+            </div>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Each member has a unique QR pass — scan each member individually at check-in.
+            </p>
+          </div>
+          {onDownloadReceipt && (
+            <button
+              type="button"
+              onClick={onDownloadReceipt}
+              disabled={downloadingReceipt}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#f5a623]/50 bg-[#f5a623]/10 text-xs font-semibold text-[#f5a623] hover:bg-[#f5a623] hover:text-black transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {downloadingReceipt ? 'Generating PDF...' : 'Download Receipt PDF'}
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {teamMembersList.map((member, idx) => (
+            <div
+              key={member._id}
+              className="rounded-xl border border-white/10 bg-black p-4 flex flex-col items-center text-center gap-2.5"
+            >
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#f5a623]/15 text-[#f5a623] border border-[#f5a623]/40">
+                {(member.memberNumber || idx + 1) === 1
+                  ? 'Member #1 (Leader)'
+                  : `Member #${member.memberNumber || idx + 1}`}
+              </span>
+              <div className="text-sm font-bold text-white leading-tight">
+                {member.studentName}
+              </div>
+              <SingleQrCanvas
+                member={member}
+                event={event}
+                size={168}
+                onCanvasReady={(canvas) =>
+                  setTeamCanvases((prev) => ({ ...prev, [member._id]: canvas }))
+                }
+              />
+              <span className="font-mono text-xs text-zinc-400">{member.registrationCode}</span>
+              {showDownloadQr && teamCanvases[member._id] && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadCanvas(teamCanvases[member._id], member.registrationCode)
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 bg-[#141417] text-[11px] font-semibold text-white hover:border-[#f5a623] hover:text-[#f5a623] transition-colors cursor-pointer"
+                >
+                  <Download className="h-3 w-3" />
+                  Download QR
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#1c1c21] border border-white/10 rounded-xl p-5 flex flex-col sm:flex-row items-center gap-5">
-      <div className="p-2.5 rounded-2xl bg-white shadow-lg shrink-0">
-        <canvas ref={canvasRef} className="block rounded-lg" />
-      </div>
+      <SingleQrCanvas
+        member={registration}
+        event={event}
+        size={240}
+        onCanvasReady={setSingleCanvas}
+      />
 
       <div className="flex-1 text-center sm:text-left space-y-2.5">
         <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#f5a623]">
@@ -131,10 +217,10 @@ export default function RegistrationQrPass({
           </button>
         ) : (
           showDownloadQr &&
-          ready && (
+          singleCanvas && (
             <button
               type="button"
-              onClick={handleDownload}
+              onClick={() => handleDownloadCanvas(singleCanvas, registration.registrationCode)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/15 bg-black text-xs font-semibold text-white hover:border-[#f5a623] hover:text-[#f5a623] transition-colors cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />

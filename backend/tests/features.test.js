@@ -368,3 +368,64 @@ describe('Independent Team Member Rows (teamGroupId)', () => {
     assert.equal(summary.counts.total, 1);
   });
 });
+
+describe('Option A: Individual QR Passes per Team Member', () => {
+  it('generates a strictly 1-page receipt PDF with individual QR passes for duo/team', async () => {
+    const event = {
+      _id: new mongoose.Types.ObjectId(),
+      title: 'C Marathon',
+      slug: 'c-marathon',
+      eventDate: new Date('2027-01-10T09:00:00Z'),
+      venue: 'Lab Complex',
+      formFields: [{ fieldId: 'prn', label: 'PRN', type: 'text' }],
+      whatsappConfig: { enabled: true, inviteLink: 'https://chat.whatsapp.com/TeamPass' },
+    };
+    const leaderId = new mongoose.Types.ObjectId();
+    const mateId = new mongoose.Types.ObjectId();
+    const leaderReg = {
+      _id: leaderId,
+      registrationCode: 'REG-2026-LDR01',
+      studentName: 'Aarav Kulkarni',
+      email: 'aarav@ritindia.edu',
+      answers: { prn: '2303001' },
+      registrationStatus: 'confirmed',
+      registeredAt: new Date('2026-12-31T10:00:00Z'),
+      isPaidRegistration: true,
+      pricingCategoryName: 'Duo Entry',
+      entryType: 'duo',
+      teamSize: 2,
+      teamGroupId: 'TEAM-2026-DUO01',
+      memberNumber: 1,
+      teamMembers: [{ name: 'Riya Deshmukh', email: 'riya@ritindia.edu', prn: '2303002' }],
+      feeAmount: 159,
+      paymentStatus: 'paid',
+      razorpayPaymentId: 'pay_DuoMultiQR',
+    };
+    const teamRegistrations = [
+      {
+        _id: leaderId,
+        registrationCode: 'REG-2026-LDR01',
+        studentName: 'Aarav Kulkarni',
+        email: 'aarav@ritindia.edu',
+        memberNumber: 1,
+      },
+      {
+        _id: mateId,
+        registrationCode: 'REG-2026-MAT02',
+        studentName: 'Riya Deshmukh',
+        email: 'riya@ritindia.edu',
+        memberNumber: 2,
+      },
+    ];
+
+    const pdfBuffer = await generateReceiptPdfBuffer({
+      registration: leaderReg,
+      event,
+      teamRegistrations,
+    });
+    assert.ok(Buffer.isBuffer(pdfBuffer) && pdfBuffer.length > 2000);
+    assert.equal(pdfBuffer.subarray(0, 5).toString('utf8'), '%PDF-');
+    const pageMatches = pdfBuffer.toString('latin1').match(/\/Type\s*\/Page(?!s)\b/g) || [];
+    assert.equal(pageMatches.length, 1, `Expected 1-page multi-QR PDF, got ${pageMatches.length} pages`);
+  });
+});

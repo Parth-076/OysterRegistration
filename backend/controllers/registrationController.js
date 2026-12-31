@@ -209,7 +209,24 @@ const syncTeamMemberRegistrations = async ({ leaderReg, event }) => {
   return createdChildren;
 };
 
-const formatRegistrationResponse = (registration, event) => ({
+const loadTeamRegistrations = async (registration) => {
+  if (!registration?.teamGroupId || !registration?.eventId) return [];
+  try {
+    const docs = await Registration.find({
+      eventId: registration.eventId,
+      teamGroupId: registration.teamGroupId,
+      registrationStatus: { $ne: 'cancelled' },
+    })
+      .sort({ memberNumber: 1 })
+      .select('_id registrationCode studentName email memberNumber isTeamMemberEntry registrationStatus')
+      .lean();
+    return Array.isArray(docs) ? docs : [];
+  } catch {
+    return [];
+  }
+};
+
+const formatRegistrationResponse = (registration, event, teamRegistrations = null) => ({
   _id: registration._id,
   registrationCode: registration.registrationCode,
   studentName: registration.studentName,
@@ -224,6 +241,17 @@ const formatRegistrationResponse = (registration, event) => ({
   memberNumber: registration.memberNumber || 1,
   isTeamMemberEntry: Boolean(registration.isTeamMemberEntry),
   teamMembers: Array.isArray(registration.teamMembers) ? registration.teamMembers : [],
+  teamRegistrations: Array.isArray(teamRegistrations)
+    ? teamRegistrations.map((m) => ({
+        _id: m._id,
+        registrationCode: m.registrationCode,
+        studentName: m.studentName,
+        email: m.email || '',
+        memberNumber: m.memberNumber || 1,
+        isTeamMemberEntry: Boolean(m.isTeamMemberEntry),
+        registrationStatus: m.registrationStatus || 'confirmed',
+      }))
+    : [],
   feeAmount: registration.feeAmount,
   paymentStatus: registration.paymentStatus,
   razorpayOrderId: registration.razorpayOrderId,
@@ -440,8 +468,10 @@ const registerForEvent = async (req, res, next) => {
       paymentStatus: 'not_required',
     });
 
+    let teamRegs = [];
     if (teamMembers.length > 0) {
       await syncTeamMemberRegistrations({ leaderReg: registration, event });
+      teamRegs = await loadTeamRegistrations(registration);
     }
 
     triggerConfirmationEmailAsync({ registration, event });
@@ -450,7 +480,7 @@ const registerForEvent = async (req, res, next) => {
       success: true,
       message: 'Registration submitted successfully.',
       data: {
-        registration: formatRegistrationResponse(registration, event),
+        registration: formatRegistrationResponse(registration, event, teamRegs),
       },
     });
   } catch (err) {
@@ -782,11 +812,12 @@ const lookupRegistrationPass = async (req, res, next) => {
   try {
     const { email, registrationCode } = req.body || {};
     const { registration, event } = await findRegistrationByEmailAndCode(email, registrationCode);
+    const teamRegs = await loadTeamRegistrations(registration);
 
     res.status(200).json({
       success: true,
       data: {
-        registration: formatRegistrationResponse(registration, event),
+        registration: formatRegistrationResponse(registration, event, teamRegs),
       },
     });
   } catch (err) {
@@ -798,8 +829,9 @@ const downloadRegistrationReceipt = async (req, res, next) => {
   try {
     const { email, registrationCode } = req.query || {};
     const { registration, event } = await findRegistrationByEmailAndCode(email, registrationCode);
+    const teamRegs = await loadTeamRegistrations(registration);
 
-    const pdfBuffer = await generateReceiptPdfBuffer({ registration, event });
+    const pdfBuffer = await generateReceiptPdfBuffer({ registration, event, teamRegistrations: teamRegs });
     const filename = `${registration.registrationCode || 'receipt'}-receipt.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -819,8 +851,9 @@ const downloadAdminRegistrationReceipt = async (req, res, next) => {
     if (!event) {
       return next(new AppError('Associated event not found.', 404));
     }
+    const teamRegs = await loadTeamRegistrations(registration);
 
-    const pdfBuffer = await generateReceiptPdfBuffer({ registration, event });
+    const pdfBuffer = await generateReceiptPdfBuffer({ registration, event, teamRegistrations: teamRegs });
     const filename = `${registration.registrationCode || 'receipt'}-receipt.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -861,6 +894,7 @@ const resendConfirmationEmail = async (req, res, next) => {
 module.exports = {
   prepareRegistrationSubmission,
   formatRegistrationResponse,
+  loadTeamRegistrations,
   syncTeamMemberRegistrations,
   parseAndValidateTeamMembers,
   registerForEvent,

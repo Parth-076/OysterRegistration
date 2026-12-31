@@ -228,7 +228,23 @@ const sendConfirmationEmail = async ({ registration, event, force = false }) => 
       });
     }
     if (includeReceiptPdf) {
-      const pdfBuffer = await generateReceiptPdfBuffer({ registration, event, qrBuffer });
+      let teamRegistrations = [];
+      if (registration.teamGroupId) {
+        teamRegistrations = await Registration.find({
+          eventId: event._id,
+          teamGroupId: registration.teamGroupId,
+          registrationStatus: { $ne: 'cancelled' },
+        })
+          .sort({ memberNumber: 1 })
+          .lean()
+          .catch(() => []);
+      }
+      const pdfBuffer = await generateReceiptPdfBuffer({
+        registration,
+        event,
+        qrBuffer,
+        teamRegistrations,
+      });
       attachments.push({
         filename: `${registration.registrationCode || 'receipt'}-receipt.pdf`,
         content: pdfBuffer,
@@ -272,11 +288,31 @@ const sendConfirmationEmail = async ({ registration, event, force = false }) => 
 };
 
 const triggerConfirmationEmailAsync = ({ registration, event }) => {
-  if (!event?.emailConfig?.enabled || !registration?.email) return;
-  if (registration.confirmationEmailSentAt) return;
+  if (!event?.emailConfig?.enabled) return;
   // Intentionally non-blocking so registration/payment responses stay fast and resilient
-  setImmediate(() => {
-    sendConfirmationEmail({ registration, event }).catch(() => {});
+  setImmediate(async () => {
+    try {
+      if (registration?.email && !registration.confirmationEmailSentAt) {
+        await sendConfirmationEmail({ registration, event });
+      }
+      // Also send personal QR pass emails to any teammates with their own email address
+      if (registration?.teamGroupId && !registration.isTeamMemberEntry) {
+        const teammates = await Registration.find({
+          eventId: event._id,
+          teamGroupId: registration.teamGroupId,
+          isTeamMemberEntry: true,
+          registrationStatus: { $ne: 'cancelled' },
+          email: { $type: 'string', $gt: '' },
+        });
+        for (const mate of teammates) {
+          if (!mate.confirmationEmailSentAt && mate.email !== registration.email) {
+            await sendConfirmationEmail({ registration: mate, event }).catch(() => {});
+          }
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
   });
 };
 

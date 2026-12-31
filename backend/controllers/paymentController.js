@@ -5,6 +5,7 @@ const AppError = require('../utils/AppError');
 const {
   prepareRegistrationSubmission,
   formatRegistrationResponse,
+  loadTeamRegistrations,
   syncTeamMemberRegistrations,
 } = require('./registrationController');
 const {
@@ -152,11 +153,12 @@ const verifyPayment = async (req, res, next) => {
 
     // Idempotent return if already verified (e.g. by webhook or retry)
     if (registration.paymentStatus === 'paid' && registration.registrationStatus === 'confirmed') {
+      const teamRegs = await loadTeamRegistrations(registration);
       return res.status(200).json({
         success: true,
         message: 'Payment verified and registration confirmed.',
         data: {
-          registration: formatRegistrationResponse(registration, event),
+          registration: formatRegistrationResponse(registration, event, teamRegs),
         },
       });
     }
@@ -177,8 +179,10 @@ const verifyPayment = async (req, res, next) => {
     registration.paidAt = new Date();
     await registration.save();
 
+    let teamRegs = [];
     if (Array.isArray(registration.teamMembers) && registration.teamMembers.length > 0) {
       await syncTeamMemberRegistrations({ leaderReg: registration, event });
+      teamRegs = await loadTeamRegistrations(registration);
     }
 
     triggerConfirmationEmailAsync({ registration, event });
@@ -187,7 +191,7 @@ const verifyPayment = async (req, res, next) => {
       success: true,
       message: 'Payment verified and registration confirmed.',
       data: {
-        registration: formatRegistrationResponse(registration, event),
+        registration: formatRegistrationResponse(registration, event, teamRegs),
       },
     });
   } catch (err) {
@@ -480,13 +484,14 @@ const syncPaymentWithRazorpay = async (req, res, next) => {
     }
 
     const result = await reconcileRegistrationWithRazorpay(registration, event);
+    const teamRegs = await loadTeamRegistrations(registration);
 
     res.status(200).json({
       success: true,
       message: result.message,
       data: {
         sync: result,
-        registration: formatRegistrationResponse(registration, event),
+        registration: formatRegistrationResponse(registration, event, teamRegs),
       },
     });
   } catch (err) {

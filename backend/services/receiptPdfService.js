@@ -15,9 +15,30 @@ const formatDateTime = (value) => {
   });
 };
 
-const generateReceiptPdfBuffer = async ({ registration, event, qrBuffer = null }) => {
+const generateReceiptPdfBuffer = async ({
+  registration,
+  event,
+  qrBuffer = null,
+  teamRegistrations = [],
+}) => {
   const clubName = process.env.CLUB_NAME || 'Oyster Kode Club';
-  const resolvedQr = qrBuffer || (await generateRegistrationQrBuffer(registration, event));
+  const hasMultiplePasses = Array.isArray(teamRegistrations) && teamRegistrations.length > 1;
+  const resolvedQr =
+    !hasMultiplePasses
+      ? qrBuffer || (await generateRegistrationQrBuffer(registration, event))
+      : null;
+
+  const teamQrItems = hasMultiplePasses
+    ? await Promise.all(
+        teamRegistrations.map(async (member) => ({
+          member,
+          qr:
+            String(member._id) === String(registration._id) && qrBuffer
+              ? qrBuffer
+              : await generateRegistrationQrBuffer(member, event),
+        }))
+      )
+    : [];
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
@@ -98,11 +119,17 @@ const generateReceiptPdfBuffer = async ({ registration, event, qrBuffer = null }
 
     y += 110;
 
-    // Participant Details & QR side by side
-    const leftWidth = contentWidth - 190;
+    // Participant Details & QR (side-by-side for solo, full-width + QR pass grid for duo/team)
+    const leftWidth = hasMultiplePasses ? contentWidth : contentWidth - 190;
     const qrBoxX = 40 + leftWidth + 16;
     const qrBoxW = 174;
-    const detailHeight = registration.isPaidRegistration ? 198 : 148;
+    const detailHeight = hasMultiplePasses
+      ? registration.isPaidRegistration
+        ? 156
+        : 112
+      : registration.isPaidRegistration
+        ? 198
+        : 148;
 
     doc
       .roundedRect(40, y, leftWidth, detailHeight, 8)
@@ -116,15 +143,16 @@ const generateReceiptPdfBuffer = async ({ registration, event, qrBuffer = null }
       .fontSize(9)
       .text('PARTICIPANT & STATUS', 56, y + 14);
 
-    let rowY = y + 34;
+    let rowY = y + 32;
+    const rowStep = hasMultiplePasses ? 18 : 20;
     const drawRow = (label, value, mono = false) => {
-      doc.fillColor('#71717a').font('Helvetica').fontSize(8.5).text(label, 56, rowY, { width: 110 });
+      doc.fillColor('#71717a').font('Helvetica').fontSize(8.5).text(label, 56, rowY, { width: 115 });
       doc
         .fillColor('#111827')
         .font(mono ? 'Courier-Bold' : 'Helvetica-Bold')
-        .fontSize(9.5)
-        .text(String(value || '—'), 168, rowY, { width: leftWidth - 140 });
-      rowY += 20;
+        .fontSize(9)
+        .text(String(value || '—'), 172, rowY, { width: leftWidth - 144 });
+      rowY += rowStep;
     };
 
     drawRow('Name', registration.studentName);
@@ -141,43 +169,52 @@ const generateReceiptPdfBuffer = async ({ registration, event, qrBuffer = null }
             : 'Solo';
       drawRow('Category', `${registration.pricingCategoryName || 'Paid'} — ${entryLabel}`);
       drawRow('Amount Paid', `INR ${Number(registration.feeAmount || 0).toFixed(2)}`, true);
-      drawRow('Payment Status', String(registration.paymentStatus || 'pending').toUpperCase());
-      if (registration.razorpayPaymentId) {
-        drawRow('Razorpay Payment ID', registration.razorpayPaymentId, true);
+      if (!hasMultiplePasses) {
+        drawRow('Payment Status', String(registration.paymentStatus || 'pending').toUpperCase());
+        if (registration.razorpayPaymentId) {
+          drawRow('Razorpay Payment ID', registration.razorpayPaymentId, true);
+        }
+      } else {
+        const payMeta = registration.razorpayPaymentId
+          ? `${String(registration.paymentStatus || 'pending').toUpperCase()} (${registration.razorpayPaymentId})`
+          : String(registration.paymentStatus || 'pending').toUpperCase();
+        drawRow('Payment', payMeta, true);
       }
     }
 
-    // QR Code card on right
-    doc
-      .roundedRect(qrBoxX, y, qrBoxW, detailHeight, 8)
-      .lineWidth(1)
-      .strokeColor('#e4e4e7')
-      .fillAndStroke('#ffffff', '#e4e4e7');
+    if (!hasMultiplePasses) {
+      // Single QR Code card on right
+      doc
+        .roundedRect(qrBoxX, y, qrBoxW, detailHeight, 8)
+        .lineWidth(1)
+        .strokeColor('#e4e4e7')
+        .fillAndStroke('#ffffff', '#e4e4e7');
 
-    doc
-      .fillColor('#18181b')
-      .font('Helvetica-Bold')
-      .fontSize(9)
-      .text('ENTRY QR PASS', qrBoxX, y + 14, { width: qrBoxW, align: 'center' });
+      doc
+        .fillColor('#18181b')
+        .font('Helvetica-Bold')
+        .fontSize(9)
+        .text('ENTRY QR PASS', qrBoxX, y + 14, { width: qrBoxW, align: 'center' });
 
-    if (resolvedQr) {
-      const qrSize = Math.min(126, detailHeight - 60);
-      doc.image(resolvedQr, qrBoxX + (qrBoxW - qrSize) / 2, y + 32, {
-        width: qrSize,
-        height: qrSize,
-      });
+      if (resolvedQr) {
+        const qrSize = Math.min(126, detailHeight - 60);
+        doc.image(resolvedQr, qrBoxX + (qrBoxW - qrSize) / 2, y + 32, {
+          width: qrSize,
+          height: qrSize,
+        });
+      }
+
+      doc
+        .fillColor('#71717a')
+        .font('Helvetica')
+        .fontSize(7.5)
+        .text('Show at check-in desk for instant attendance', qrBoxX + 10, y + detailHeight - 24, {
+          width: qrBoxW - 20,
+          align: 'center',
+        });
     }
 
-    doc
-      .fillColor('#71717a')
-      .font('Helvetica')
-      .fontSize(7.5)
-      .text('Show at check-in desk for instant attendance', qrBoxX + 10, y + detailHeight - 24, {
-        width: qrBoxW - 20,
-        align: 'center',
-      });
-
-    y += detailHeight + 18;
+    y += detailHeight + 14;
 
     // Team Members section if duo/team
     const teamMembers = Array.isArray(registration.teamMembers) ? registration.teamMembers : [];
@@ -237,7 +274,75 @@ const generateReceiptPdfBuffer = async ({ registration, event, qrBuffer = null }
         y += 22;
       }
 
-      y += 18;
+      y += 14;
+    }
+
+    // Individual Entry QR Passes Grid for Duo / Team (kept compact on 1 page)
+    if (hasMultiplePasses && teamQrItems.length > 0) {
+      doc
+        .fillColor('#18181b')
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .text('Individual Entry QR Passes (Scan Each Member Separately)', 40, y);
+      y += 16;
+
+      const cols = Math.min(4, Math.max(2, teamQrItems.length));
+      const gap = 10;
+      const cardW = (contentWidth - gap * (cols - 1)) / cols;
+      const qrSize = cols === 2 ? 120 : cols === 3 ? 105 : 88;
+      const cardH = qrSize + 58;
+
+      teamQrItems.forEach((item, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const cx = 40 + col * (cardW + gap);
+        const cy = y + row * (cardH + gap);
+
+        doc
+          .roundedRect(cx, cy, cardW, cardH, 8)
+          .lineWidth(1)
+          .strokeColor('#e4e4e7')
+          .fillAndStroke('#ffffff', '#e4e4e7');
+
+        const roleText =
+          (item.member.memberNumber || idx + 1) === 1
+            ? 'MEMBER #1 (LEADER)'
+            : `MEMBER #${item.member.memberNumber || idx + 1}`;
+        doc
+          .fillColor('#f5a623')
+          .font('Helvetica-Bold')
+          .fontSize(7.5)
+          .text(roleText, cx + 6, cy + 8, { width: cardW - 12, align: 'center', lineBreak: false });
+
+        doc
+          .fillColor('#111827')
+          .font('Helvetica-Bold')
+          .fontSize(8.5)
+          .text(item.member.studentName || 'Participant', cx + 6, cy + 19, {
+            width: cardW - 12,
+            align: 'center',
+            ellipsis: true,
+            lineBreak: false,
+          });
+
+        doc.image(item.qr, cx + (cardW - qrSize) / 2, cy + 32, {
+          width: qrSize,
+          height: qrSize,
+        });
+
+        doc
+          .fillColor('#52525b')
+          .font('Courier-Bold')
+          .fontSize(7.5)
+          .text(item.member.registrationCode || '—', cx + 6, cy + 36 + qrSize, {
+            width: cardW - 12,
+            align: 'center',
+            lineBreak: false,
+          });
+      });
+
+      const rows = Math.ceil(teamQrItems.length / cols);
+      y += rows * (cardH + gap) + 6;
     }
 
     // WhatsApp group note
